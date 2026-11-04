@@ -1,0 +1,14 @@
+{
+  "name": "crosspost",
+  "version": "1.0.0",
+  "description": "Upload one video + caption, post to Instagram Reels, Facebook Reels, TikTok and YouTube Shorts",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {}
+}

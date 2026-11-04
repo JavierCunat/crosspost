@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Crosspost</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --stage: #18181b;
+    --stage-2: #232327;
+    --stage-text: #e9e9ea;
+    --stage-dim: #8f8f96;
+    --panel: #ffffff;
+    --ink: #111113;
+    --grey: #6b6b72;
+    --hair: #e6e6ea;
+    --field: #f5f5f7;
+    --green: #1b7f45;
+    --red: #c2281d;
+    --ig: #e1306c; --fb: #1877f2; --tt: #111113; --yt: #ff0000;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--panel); color: var(--ink); font: 15px/1.5 "Albert Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+
+  .app { display: grid; grid-template-columns: minmax(0, 11fr) minmax(360px, 9fr); min-height: 100vh; }
+  @media (max-width: 860px) { .app { grid-template-columns: 1fr; } .stage { min-height: 70vh; } }
+
+  /* stage */
+  .stage { background: var(--stage); color: var(--stage-text); display: grid; grid-template-rows: auto 1fr auto; }
+  .stage-top { padding: 22px 28px; display: flex; justify-content: space-between; align-items: baseline; }
+  .stage-top h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+  .stage-top span { color: var(--stage-dim); font-size: 14px; }
+  .stage-body { display: grid; place-items: center; padding: 16px 40px; }
+  .drop { position: relative; height: min(68vh, 760px); aspect-ratio: 9 / 16; border-radius: 28px; background: var(--stage-2); border: 1px dashed #3b3b42; overflow: hidden; cursor: pointer; display: grid; place-items: center; text-align: center; transition: border-color .15s, background .15s; }
+  .drop.drag { border-color: var(--stage-text); background: #2a2a30; }
+  .drop.has { cursor: default; border: 0; background: #000; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .drop video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+  .drop.has video { display: block; }
+  .drop .empty { padding: 32px; color: var(--stage-dim); font-size: 15px; max-width: 260px; }
+  .drop .empty strong { display: block; color: var(--stage-text); font-weight: 500; font-size: 17px; margin-bottom: 6px; }
+  .drop.has .empty { display: none; }
+  input[type=file] { display: none; }
+  .stage-foot { padding: 18px 28px 24px; display: flex; align-items: center; gap: 18px; min-height: 76px; border-top: 1px solid #2a2a30; }
+  .fileinfo { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
+  .fileinfo .name { color: var(--stage-text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fileinfo .meta { color: var(--stage-dim); }
+  .fileinfo .warn { color: #ff8a80; }
+  .fileinfo button { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--stage-text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .stage:not(:has(.drop.has)) .fileinfo { visibility: hidden; }
+  .stage-foot .hint { color: var(--stage-dim); font-size: 14px; }
+  #post { background: var(--stage-text); color: var(--stage); border: 0; border-radius: 10px; padding: 12px 22px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  #post:hover:not(:disabled) { background: #fff; }
+  #post:disabled { background: #34343a; color: #7a7a82; cursor: default; }
+
+  /* panel */
+  .panel { padding: 40px 40px 56px; display: flex; flex-direction: column; gap: 36px; max-width: 560px; }
+  .block > label, .block > h2 { display: block; font-size: 14px; font-weight: 600; margin: 0 0 10px; }
+  .panel textarea { display: block; width: 100%; resize: none; border: 0; background: var(--field); color: var(--ink); border-radius: 12px; padding: 16px 18px; font: inherit; font-size: 16px; line-height: 1.5; min-height: 140px; outline: none; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s; }
+  .panel textarea:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .panel textarea::placeholder { color: #9a9aa2; }
+  .counts { margin-top: 8px; font-size: 13px; color: var(--grey); }
+  .counts.over { color: var(--red); }
+
+  .rows { display: flex; flex-direction: column; }
+  .row { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--hair); }
+  .row:last-child { border-bottom: 1px solid var(--hair); }
+  .row-off .row-text { color: var(--grey); }
+  .pf { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
+  .pf img { width: 15px; height: 15px; filter: invert(1); display: block; }
+  .pf-instagram { background: var(--ig); } .pf-facebook { background: var(--fb); } .pf-tiktok { background: var(--tt); } .pf-youtube { background: var(--yt); }
+  .row-off .pf { opacity: .3; }
+  .row-name { font-weight: 500; }
+  .row-detail { font-size: 13px; color: var(--grey); }
+  .row-error .row-detail { color: var(--red); }
+  .row-done .row-detail { color: var(--ink); }
+  .trail { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .trail a { text-decoration: underline; text-underline-offset: 3px; }
+  .trail.muted { color: var(--hair); }
+  .mark { width: 18px; height: 18px; border-radius: 50%; display: inline-block; position: relative; }
+  .mark.ok { background: var(--green); }
+  .mark.ok::after { content: ""; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .mark.bad { background: var(--red); }
+  .mark.bad::before, .mark.bad::after { content: ""; position: absolute; left: 8px; top: 4px; width: 2px; height: 10px; background: #fff; transform: rotate(45deg); }
+  .mark.bad::after { transform: rotate(-45deg); }
+  .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--hair); border-top-color: var(--ink); display: inline-block; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+  .switch { position: relative; width: 38px; height: 22px; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch span { position: absolute; inset: 0; border-radius: 999px; background: #d4d4da; transition: background .15s; }
+  .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
+  .switch input:checked + span { background: var(--ink); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+  .switch input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage">
+    <div class="stage-top"><h1>Crosspost</h1></div>
+    <div class="stage-body">
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose a video">
+        <input type="file" id="file" accept="video/mp4,video/quicktime,video/*" />
+        <div class="empty"><strong>Drop your video here</strong>or click to choose a file. Vertical works best.</div>
+        <video id="preview" muted loop playsinline></video>
+      </div>
+    </div>
+    <div class="stage-foot">
+      <div class="fileinfo">
+        <div class="name" id="fileName"></div>
+        <div class="meta" id="fileMeta"></div>
+        <div class="warn" id="fileWarn" hidden></div>
+        <button id="replace" type="button">Use a different video</button>
+      </div>
+      <span class="hint" id="hint"></span>
+      <button id="post" type="button" disabled>Post</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="block">
+      <label for="caption">Caption</label>
+      <textarea id="caption" placeholder="Write it once. The first line becomes the YouTube title."></textarea>
+      <div class="counts" id="counts"></div>
+    </div>
+    <div class="block">
+      <h2>Post to</h2>
+      <div class="rows" id="platforms"></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
