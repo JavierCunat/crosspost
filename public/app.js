@@ -1,4 +1,5 @@
-// Crosspost UI behavior — shared by both design directions. Expects the DOM ids used in index.html.
+// Crosspost UI. Platform rows carry their own options behind a small sliders button.
+import { mountWater, THEMES } from "./water.js";
 const PLATFORMS = [
   { key: "instagram", name: "Instagram Reels", limit: 2200 },
   { key: "facebook",  name: "Facebook Reels",  limit: 63206 },
@@ -6,66 +7,243 @@ const PLATFORMS = [
   { key: "youtube",   name: "YouTube Shorts",  limit: 5000 },
 ];
 const $ = (s) => document.querySelector(s);
-const state = {
-  file: null, status: null, busy: false,
-  selected: new Set(JSON.parse(localStorage.getItem("cp.selected") || '["instagram","facebook","tiktok","youtube"]')),
-};
+function ordered() {
+  let order = []; try { order = JSON.parse(localStorage.getItem("cp.order") || "[]"); } catch {}
+  return [...PLATFORMS].sort((a, b) => { const ia = order.indexOf(a.key), ib = order.indexOf(b.key); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+}
+const ICON = (k) => `<i class="pf pf-${k}" aria-hidden="true"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/${k}.svg" alt=""></i>`;
+const GEAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>`;
 
+const state = {
+  file: null, status: null, busy: false, durationSec: 0, results: null,
+  selected: new Set(JSON.parse(localStorage.getItem("cp.selected") || '["instagram","facebook","tiktok","youtube"]')),
+  open: new Set(),
+};
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2200); }
 
-// ---- status / platform rows ----
+// ---------- options ----------
+const OPT_DEFAULTS = {
+  instagram: { shareToFeed: true, comments: true },
+  tiktok:    { mode: "inbox", privacy: "", comments: true, duet: true, stitch: true, yourBrand: false, brandedContent: false, aiGenerated: false },
+  youtube:   { privacy: "private", notifySubscribers: false, madeForKids: false, aiGenerated: false },
+};
+let opts = (() => { try { return JSON.parse(localStorage.getItem("cp.opts") || "{}"); } catch { return {}; } })();
+for (const k of Object.keys(OPT_DEFAULTS)) opts[k] = { ...OPT_DEFAULTS[k], ...(opts[k] || {}) };
+let creator = null;
+const TT_PRIVACY = { PUBLIC_TO_EVERYONE: "Everyone", MUTUAL_FOLLOW_FRIENDS: "Friends", FOLLOWER_OF_CREATOR: "Followers", SELF_ONLY: "Only me" };
+
+const sw = (plat, key, label, sub = "") => `<label class="opt"><span class="l">${label}${sub ? `<small>${sub}</small>` : ""}</span><span class="switch"><input type="checkbox" data-opt="${plat}.${key}" ${opts[plat][key] ? "checked" : ""}><span></span></span></label>`;
+const sel = (plat, key, label, choices, sub = "") => `<label class="opt"><span class="l">${label}${sub ? `<small>${sub}</small>` : ""}</span><select data-opt="${plat}.${key}">${choices.map(([v, t]) => `<option value="${v}" ${opts[plat][key] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+
+function drawerHtml(k, st) {
+  if (k === "instagram") return `
+    ${sw("instagram", "shareToFeed", "Show on profile grid", "Off: Reels tab only")}
+    ${sw("instagram", "comments", "Allow comments")}
+    <div class="note">Remix and share settings follow your account.</div>`;
+  if (k === "facebook") return `<div class="note">Posts to your Page. No per-post options.</div>`;
+  if (k === "tiktok") {
+    const tt = opts.tiktok, direct = tt.mode === "direct";
+    const privChoices = (creator?.privacy_level_options || Object.keys(TT_PRIVACY)).map((v) => [v, TT_PRIVACY[v] || v]);
+    return `
+    ${sel("tiktok", "mode", "How to post", [["inbox", "Draft to my inbox"], ["direct", "Post directly"]], direct ? "" : "You finish the post in the TikTok app")}
+    ${direct ? `
+      <div class="note">${creator ? `Posting as <b>${creator.creator_nickname || creator.creator_username}</b>${creator.max_video_post_duration_sec ? ` · up to ${Math.round(creator.max_video_post_duration_sec / 60)} min` : ""}` : "Loading your account's options…"}</div>
+      ${sel("tiktok", "privacy", "Who can view", privChoices)}
+      ${sw("tiktok", "comments", "Allow comments")}
+      ${sw("tiktok", "duet", "Allow Duet")}
+      ${sw("tiktok", "stitch", "Allow Stitch")}
+      ${sw("tiktok", "yourBrand", "Your brand", "Promotes you or your business")}
+      ${sw("tiktok", "brandedContent", "Branded content", "Paid partnership")}
+      ${sw("tiktok", "aiGenerated", "AI-generated")}
+      <div class="disc">${tt.brandedContent ? `By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener">Branded Content Policy</a> and <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>.` : `By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>.`}</div>
+      <div class="note warn">Until the app passes TikTok's audit, direct posts are “Only me” and your account must be private while posting.</div>` : ""}`;
+  }
+  if (k === "youtube") return `
+    ${sel("youtube", "privacy", "Visibility", [["private", "Private"], ["unlisted", "Unlisted"], ["public", "Public"]], "Private until the project passes Google's audit")}
+    ${sw("youtube", "notifySubscribers", "Notify subscribers")}
+    ${sw("youtube", "aiGenerated", "Altered or synthetic content")}
+    ${sw("youtube", "madeForKids", "Made for kids")}
+    <div class="note">Caption hashtags become tags. Comments follow your channel default.</div>`;
+  return "";
+}
+async function loadCreator() {
+  try {
+    creator = await (await fetch("/api/tiktok/creator-info")).json();
+    if (creator.error) throw new Error(creator.error);
+    if (!creator.privacy_level_options?.includes(opts.tiktok.privacy)) opts.tiktok.privacy = creator.privacy_level_options?.[0] || "SELF_ONLY";
+  } catch (e) { creator = { error: e.message, creator_nickname: "(couldn't load)" }; }
+  renderPlatforms();
+}
+
+// ---------- rows ----------
 async function loadStatus() {
   try { state.status = await (await fetch("/api/status")).json(); } catch { state.status = { platforms: {} }; }
   renderPlatforms();
-  renderOpts();
 }
-function renderPlatforms(results) {
+function renderPlatforms() {
   const wrap = $("#platforms"); wrap.innerHTML = "";
-  for (const p of PLATFORMS) {
+  for (const p of ordered()) {
     const st = state.status?.platforms?.[p.key] || {};
     const usable = Boolean(st.connected);
     const on = usable && state.selected.has(p.key);
-    const r = results?.[p.key];
+    const r = state.results?.[p.key];
     const row = document.createElement("div");
-    row.className = "row" + (usable ? "" : " row-off") + (r ? " row-" + r.state : "") + (on ? " row-on" : "");
+    row.className = "row" + (usable ? (on ? " row-on" : " row-off") : " row-unavailable") + (r ? " row-" + r.state : "");
     row.dataset.key = p.key;
+    row.draggable = !state.busy;
 
-    let detail = st.detail || (!st.configured ? "Not set up yet. Add its keys to .env." : !st.connected ? "Needs connecting." : "");
-    if (st.configured && !st.connected) detail = st.canConnect ? "Needs connecting." : "Needs connecting — add the app's client id/secret to .env to enable Connect.";
+    let status = "";
     let trail;
     if (r) {
-      if (r.state === "done") {
-        detail = r.note;
-        trail = `<span class="trail done">${r.url ? `<a href="${r.url}" target="_blank" rel="noopener">Open</a>` : ""}${r.copyCaption ? `<a href="#" data-copy>Copy caption</a>` : ""}<i class="mark ok" aria-label="done"></i></span>`;
-      } else if (r.state === "error") {
-        detail = r.error;
-        trail = `<span class="trail"><i class="mark bad" aria-label="failed"></i></span>`;
-      } else {
-        detail = r.step + "…";
-        trail = `<span class="trail"><i class="spin" aria-label="working"></i></span>`;
-      }
+      if (r.state === "done") { status = r.note; trail = `<span class="trail done">${r.url ? `<a href="${r.url}" target="_blank" rel="noopener">Open</a>` : ""}${r.copyCaption ? `<a href="#" data-copy>Copy caption</a>` : ""}<i class="mark ok"></i></span>`; }
+      else if (r.state === "error") { status = r.error; trail = `<span class="trail"><i class="mark bad"></i></span>`; }
+      else { status = r.step + "…"; trail = `<span class="trail"><i class="spin"></i></span>`; }
     } else if (!st.configured) {
-      trail = `<span class="trail muted">—</span>`;
+      status = "Not set up"; trail = `<span class="trail"></span>`;
     } else if (!st.connected) {
-      trail = st.canConnect ? `<span class="trail"><a class="connect" href="/auth/${st.auth}">Connect</a></span>` : `<span class="trail muted">—</span>`;
+      trail = st.canConnect ? `<span class="trail"><a href="/auth/${st.auth}">Connect</a></span>` : `<span class="trail"></span>`;
+      if (!st.canConnect) status = "Needs credentials";
     } else {
-      trail = `<label class="switch"><input type="checkbox" ${on ? "checked" : ""} aria-label="Post to ${p.name}"><span></span></label>`;
+      trail = `<span class="trail"></span>`;
     }
-    row.innerHTML = `<i class="pf pf-${p.key}" aria-hidden="true"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/${p.key}.svg" alt=""></i><div class="row-text"><div class="row-name">${p.name}</div><div class="row-detail">${detail}</div></div>${trail}`;
-    const cb = row.querySelector("input[type=checkbox]");
-    if (cb) cb.addEventListener("change", () => {
-      cb.checked ? state.selected.add(p.key) : state.selected.delete(p.key);
-      localStorage.setItem("cp.selected", JSON.stringify([...state.selected]));
-      row.classList.toggle("row-on", cb.checked);
-      updatePostButton();
+    const open = state.open.has(p.key);
+    row.innerHTML = `
+      <div class="row-head">
+        ${ICON(p.key)}
+        <div><div class="row-name">${p.name}</div>${status ? `<div class="row-status">${status}</div>` : ""}</div>
+        <button class="gear ${usable && !r ? "" : "hidden"}" type="button" aria-label="${p.name} options" aria-expanded="${open}">${GEAR}</button>
+        ${trail}
+      </div>
+      <div class="drawer ${open ? "open" : ""}">${open ? drawerHtml(p.key, st) : ""}</div>`;
+
+    if (usable && !r) row.querySelector(".pf").addEventListener("click", () => togglePlatform(p.key));
+    // the whole row header opens the options; the icon toggles the platform; links/marks do their own thing
+    row.querySelector(".row-head").addEventListener("click", (e) => {
+      if (e.target.closest(".pf, a, .trail")) return;
+      if (!usable || r) return;
+      state.open.has(p.key) ? state.open.delete(p.key) : state.open.add(p.key);
+      if (p.key === "tiktok" && state.open.has("tiktok") && opts.tiktok.mode === "direct" && !creator) loadCreator();
+      renderPlatforms();
     });
+    row.querySelectorAll("[data-opt]").forEach((el) => el.addEventListener("change", () => {
+      const [plat, key] = el.dataset.opt.split(".");
+      opts[plat][key] = el.type === "checkbox" ? el.checked : el.value;
+      localStorage.setItem("cp.opts", JSON.stringify(opts));
+      if (plat === "tiktok" && key === "mode" && el.value === "direct" && !creator) loadCreator();
+      renderPlatforms();
+    }));
     row.querySelector("[data-copy]")?.addEventListener("click", (e) => { e.preventDefault(); navigator.clipboard.writeText($("#caption").value); toast("Caption copied"); });
     wrap.appendChild(row);
   }
+  enableReorder(wrap);
   updatePostButton();
+  requestAnimationFrame(drawWires);
 }
 
-// ---- file handling ----
+// ---------- drag to reorder ----------
+let dragKey = null;
+function enableReorder(wrap) {
+  wrap.querySelectorAll(".row").forEach((row) => {
+    row.addEventListener("dragstart", (e) => {
+      if (e.target.closest(".gear, .drawer, a, select, input")) { e.preventDefault(); return; }
+      dragKey = row.dataset.key; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragKey);
+    });
+    row.addEventListener("dragend", () => { dragKey = null; wrap.querySelectorAll(".row").forEach((r) => r.classList.remove("dragging", "over-top", "over-bottom")); });
+    row.addEventListener("dragover", (e) => {
+      if (!dragKey || dragKey === row.dataset.key) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      const r = row.getBoundingClientRect(); const top = e.clientY < r.top + r.height / 2;
+      row.classList.toggle("over-top", top); row.classList.toggle("over-bottom", !top);
+      requestAnimationFrame(drawWires);
+    });
+    row.addEventListener("dragleave", () => row.classList.remove("over-top", "over-bottom"));
+    row.addEventListener("drop", (e) => {
+      e.preventDefault(); if (!dragKey || dragKey === row.dataset.key) return;
+      const r = row.getBoundingClientRect(); const before = e.clientY < r.top + r.height / 2;
+      const order = ordered().map((p) => p.key).filter((k) => k !== dragKey);
+      const idx = order.indexOf(row.dataset.key) + (before ? 0 : 1);
+      order.splice(idx, 0, dragKey);
+      localStorage.setItem("cp.order", JSON.stringify(order));
+      dragKey = null; renderPlatforms();
+    });
+  });
+}
+
+function toggleAll() {
+  if (state.busy) return;
+  const usable = PLATFORMS.map((p) => p.key).filter((k) => state.status?.platforms?.[k]?.connected);
+  const anyOn = usable.some((k) => state.selected.has(k));
+  if (anyOn) usable.forEach((k) => state.selected.delete(k)); else usable.forEach((k) => state.selected.add(k));
+  localStorage.setItem("cp.selected", JSON.stringify([...state.selected]));
+  renderPlatforms();
+}
+function togglePlatform(k) {
+  if (state.busy) return;
+  state.selected.has(k) ? state.selected.delete(k) : state.selected.add(k);
+  localStorage.setItem("cp.selected", JSON.stringify([...state.selected]));
+  renderPlatforms();
+}
+
+// ---------- wires: curves from the phone to each platform; click a wire to toggle ----------
+const wires = $("#wires");
+function drawWires() {
+  const src = $("#drop").getBoundingClientRect();
+  const x1 = src.right, y1 = src.top + src.height / 2;
+  let html = `<circle class="port" cx="${x1}" cy="${y1}" r="6"><title>Select or clear all</title></circle>`;
+  for (const p of ordered()) {
+    const row = document.querySelector(`.row[data-key="${p.key}"]`); if (!row) continue;
+    const icon = row.querySelector(".pf").getBoundingClientRect();
+    const x2 = icon.left - 6, y2 = icon.top + icon.height / 2;
+    const st = state.status?.platforms?.[p.key] || {};
+    const r = state.results?.[p.key];
+    const usable = Boolean(st.connected);
+    const cls = !usable ? "off unavailable" : r ? (r.state === "done" ? "done" : r.state === "error" ? "error" : "running") : state.selected.has(p.key) ? "on" : "off";
+    const dx = Math.max(80, (x2 - x1) * 0.6);
+    const d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+    html += `<g class="${cls}" data-key="${p.key}"><path class="wire" d="${d}"/><circle class="dot" cx="${x2}" cy="${y2}" r="3"/>${usable && !r ? `<path class="hit" d="${d}"><title>${state.selected.has(p.key) ? "Click to skip" : "Click to include"} ${p.name}</title></path>` : ""}</g>`;
+  }
+  wires.innerHTML = html;
+  wires.querySelectorAll(".hit").forEach((el) => el.addEventListener("click", () => togglePlatform(el.parentNode.dataset.key)));
+  wires.querySelector(".port").addEventListener("click", toggleAll);
+  drawBadges();
+}
+
+// A short label mid-wire for the one thing you'd otherwise open the drawer to learn.
+function badgeText(k, st, r) {
+  if (!st.connected) return st.configured ? "Connect" : "Not set up";
+  if (r) return r.state === "done" ? "Done" : r.state === "error" ? "Failed" : (r.step || "").replace(/ (on|to) .*$/, "");
+  if (k === "instagram") return opts.instagram.shareToFeed ? "Reel + grid" : "Reel";
+  if (k === "facebook") return "Page";
+  if (k === "tiktok") return opts.tiktok.mode === "direct" ? `Direct · ${({PUBLIC_TO_EVERYONE:"Everyone",MUTUAL_FOLLOW_FRIENDS:"Friends",FOLLOWER_OF_CREATOR:"Followers",SELF_ONLY:"Only me"})[opts.tiktok.privacy] || "Only me"}` : "Inbox draft";
+  if (k === "youtube") return opts.youtube.privacy[0].toUpperCase() + opts.youtube.privacy.slice(1);
+  return "";
+}
+function drawBadges() {
+  const layer = $("#badges"); layer.innerHTML = "";
+  for (const g of wires.querySelectorAll("g[data-key]")) {
+    const k = g.dataset.key, path = g.querySelector(".wire");
+    const i = ordered().findIndex((p) => p.key === k); const len = path.getTotalLength(); const m = path.getPointAtLength(len * (0.66 + (i % 2) * 0.12));
+    const st = state.status?.platforms?.[k] || {}; const r = state.results?.[k];
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "badge " + (r ? r.state : state.selected.has(k) && st.connected ? "on" : "off");
+    b.style.left = m.x + "px"; b.style.top = m.y + "px";
+    b.textContent = badgeText(k, st, r);
+    b.title = st.connected && !r ? "Options" : "";
+    b.addEventListener("click", () => {
+      if (!st.connected) { if (st.canConnect) location.href = `/auth/${st.auth}`; return; }
+      if (r) return;
+      state.open.has(k) ? state.open.delete(k) : state.open.add(k);
+      if (k === "tiktok" && state.open.has("tiktok") && opts.tiktok.mode === "direct" && !creator) loadCreator();
+      renderPlatforms();
+    });
+    layer.appendChild(b);
+  }
+}
+addEventListener("resize", () => requestAnimationFrame(drawWires));
+addEventListener("scroll", () => requestAnimationFrame(drawWires), { passive: true });
+new ResizeObserver(() => requestAnimationFrame(drawWires)).observe(document.body);
+
+// ---------- file ----------
 const drop = $("#drop"), fileInput = $("#file"), preview = $("#preview");
 drop.addEventListener("click", () => { if (!state.file) fileInput.click(); });
 drop.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !state.file) { e.preventDefault(); fileInput.click(); } });
@@ -77,10 +255,9 @@ $("#replace").addEventListener("click", (e) => { e.stopPropagation(); fileInput.
 
 function fmtDur(s) { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function setFile(f) {
-  state.file = f;
+  state.file = f; state.results = null;
   if (!f) { preview.removeAttribute("src"); drop.classList.remove("has"); $("#quality").textContent = ""; updatePostButton(); return; }
-  preview.src = URL.createObjectURL(f);
-  preview.play().catch(() => {});
+  preview.src = URL.createObjectURL(f); preview.play().catch(() => {});
   drop.classList.add("has");
   preview.onloadedmetadata = () => {
     const w = preview.videoWidth, h = preview.videoHeight, d = preview.duration;
@@ -89,160 +266,109 @@ function setFile(f) {
     if (d > 180) warns.push("Over 3 minutes — YouTube won't treat it as a Short");
     if (d > 90) warns.push("Over 90 seconds — Instagram may reject it");
     $("#fileName").textContent = f.name;
-    $("#fileMeta").textContent = `${fmtDur(d)}, ${w}×${h}, ${(f.size / 1048576).toFixed(1)} MB`;
-    $("#fileWarn").textContent = warns.join(". ");
-    $("#fileWarn").hidden = !warns.length;
-    renderQuality(f, w, h, d);
-    state.durationSec = d;
+    $("#fileMeta").textContent = `${fmtDur(d)} · ${w}×${h} · ${(f.size / 1048576).toFixed(1)} MB`;
+    $("#fileWarn").textContent = warns.join(". "); $("#fileWarn").hidden = !warns.length;
+    renderQuality(f, w, h, d); state.durationSec = d;
   };
-  updatePostButton();
+  renderPlatforms();
 }
-
-
-// ---- options (per platform; only what each API really supports) ----
-const OPT_DEFAULTS = {
-  instagram: { shareToFeed: true, comments: true },
-  tiktok:    { mode: "inbox", privacy: "", comments: true, duet: true, stitch: true, yourBrand: false, brandedContent: false, aiGenerated: false },
-  youtube:   { privacy: "private", notifySubscribers: false, madeForKids: false, aiGenerated: false },
-};
-let opts = (() => { try { return { ...structuredClone(OPT_DEFAULTS), ...JSON.parse(localStorage.getItem("cp.opts") || "{}") }; } catch { return structuredClone(OPT_DEFAULTS); } })();
-for (const k of Object.keys(OPT_DEFAULTS)) opts[k] = { ...OPT_DEFAULTS[k], ...(opts[k] || {}) };
-let creator = null; // TikTok creator_info, fetched lazily
-
-function saveOpts() { localStorage.setItem("cp.opts", JSON.stringify(opts)); renderOpts(); }
-const sw = (plat, key, label, sub = "") => `<label class="opt"><span class="l">${label}${sub ? `<small>${sub}</small>` : ""}</span><span class="switch"><input type="checkbox" data-opt="${plat}.${key}" ${opts[plat][key] ? "checked" : ""}><span></span></span></label>`;
-const sel = (plat, key, label, choices, sub = "") => `<label class="opt"><span class="l">${label}${sub ? `<small>${sub}</small>` : ""}</span><select data-opt="${plat}.${key}">${choices.map(([v, t]) => `<option value="${v}" ${opts[plat][key] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
-const TT_PRIVACY = { PUBLIC_TO_EVERYONE: "Everyone", MUTUAL_FOLLOW_FRIENDS: "Friends", FOLLOWER_OF_CREATOR: "Followers", SELF_ONLY: "Only me" };
-
-function renderOpts() {
-  const st = state.status?.platforms || {};
-  const icon = (k) => `<i class="pf pf-${k}"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/${k}.svg" alt=""></i>`;
-  const open = (k) => (sessionStorage.getItem("cp.open." + k) === "1" ? "open" : "");
-  const ig = opts.instagram, tt = opts.tiktok, yt = opts.youtube;
-  let html = "";
-
-  html += `<details data-k="instagram" ${open("instagram")}><summary>${icon("instagram")}Instagram Reels<span class="sum">${ig.shareToFeed ? "On profile grid" : "Reels tab only"} · comments ${ig.comments ? "on" : "off"}</span></summary><div class="body">
-    ${sw("instagram", "shareToFeed", "Also show on profile grid", "Off = appears in the Reels tab only")}
-    ${sw("instagram", "comments", "Allow comments")}
-    <div class="note">Remixing and sharing follow your account settings; Instagram's API has no per-post switch for them. Facebook Reels has no per-post options.</div>
-  </div></details>`;
-
-  const direct = tt.mode === "direct";
-  const privChoices = (creator?.privacy_level_options || Object.keys(TT_PRIVACY)).map((v) => [v, TT_PRIVACY[v] || v]);
-  html += `<details data-k="tiktok" ${open("tiktok")}><summary>${icon("tiktok")}TikTok<span class="sum">${direct ? `Direct · ${TT_PRIVACY[tt.privacy] || "Only me"}` : "Draft to inbox"}</span></summary><div class="body">
-    ${sel("tiktok", "mode", "How to post", [["inbox", "Draft to my inbox"], ["direct", "Post directly"]], direct ? "Settings below are applied by the app" : "You set privacy, comments etc. in the TikTok app when you post")}
-    ${direct ? `
-      ${creator ? `<div class="note">Posting as <b>${creator.creator_nickname || creator.creator_username}</b>${creator.max_video_post_duration_sec ? ` · up to ${Math.round(creator.max_video_post_duration_sec / 60)} min` : ""}</div>` : `<div class="note">Loading your account's options…</div>`}
-      ${sel("tiktok", "privacy", "Who can view", privChoices)}
-      ${sw("tiktok", "comments", "Allow comments")}
-      ${sw("tiktok", "duet", "Allow Duet")}
-      ${sw("tiktok", "stitch", "Allow Stitch")}
-      ${sw("tiktok", "yourBrand", "Your brand", "Promotes yourself or your own business")}
-      ${sw("tiktok", "brandedContent", "Branded content", "Promotes another brand or a paid partnership")}
-      ${sw("tiktok", "aiGenerated", "AI-generated content")}
-      <div class="disc">${tt.brandedContent ? "By posting, you agree to TikTok's <a href=\"https://www.tiktok.com/legal/page/global/bc-policy/en\" target=\"_blank\" rel=\"noopener\">Branded Content Policy</a> and <a href=\"https://www.tiktok.com/legal/page/global/music-usage-confirmation/en\" target=\"_blank\" rel=\"noopener\">Music Usage Confirmation</a>." : "By posting, you agree to TikTok's <a href=\"https://www.tiktok.com/legal/page/global/music-usage-confirmation/en\" target=\"_blank\" rel=\"noopener\">Music Usage Confirmation</a>."}</div>
-      <div class="note warn">Until the app passes TikTok's audit, direct posts are forced to “Only me” and your account must be set to private while posting. Inbox mode has neither limit.</div>
-    ` : ""}
-  </div></details>`;
-
-  html += `<details data-k="youtube" ${open("youtube")}><summary>${icon("youtube")}YouTube Shorts<span class="sum">${yt.privacy[0].toUpperCase() + yt.privacy.slice(1)}${yt.notifySubscribers ? " · notify" : ""}</span></summary><div class="body">
-    ${sel("youtube", "privacy", "Visibility", [["private", "Private"], ["unlisted", "Unlisted"], ["public", "Public"]], "Forced to private until the project passes Google's audit")}
-    ${sw("youtube", "notifySubscribers", "Notify subscribers")}
-    ${sw("youtube", "aiGenerated", "Altered or synthetic content", "YouTube's AI disclosure")}
-    ${sw("youtube", "madeForKids", "Made for kids")}
-    <div class="note">Hashtags in your caption become tags. Comment settings aren't in YouTube's API; your channel default applies.</div>
-  </div></details>`;
-
-  $("#opts").innerHTML = html;
-  $("#opts").querySelectorAll("details").forEach((d) => d.addEventListener("toggle", () => {
-    sessionStorage.setItem("cp.open." + d.dataset.k, d.open ? "1" : "0");
-    if (d.dataset.k === "tiktok" && d.open && opts.tiktok.mode === "direct" && !creator) loadCreator();
-  }));
-  $("#opts").querySelectorAll("[data-opt]").forEach((el) => el.addEventListener("change", () => {
-    const [plat, key] = el.dataset.opt.split(".");
-    opts[plat][key] = el.type === "checkbox" ? el.checked : el.value;
-    if (plat === "tiktok" && key === "mode" && el.value === "direct" && !creator) loadCreator();
-    saveOpts();
-  }));
-}
-async function loadCreator() {
-  try {
-    creator = await (await fetch("/api/tiktok/creator-info")).json();
-    if (creator.error) throw new Error(creator.error);
-    if (!creator.privacy_level_options?.includes(opts.tiktok.privacy)) opts.tiktok.privacy = creator.privacy_level_options?.[0] || "SELF_ONLY";
-  } catch (e) { creator = { error: e.message, creator_nickname: "(couldn't load)" }; }
-  renderOpts();
-}
-
-// ---- quality readout: the only "quality" lever is the source file ----
 function renderQuality(f, w, h, d) {
-  const mbps = (f.size * 8 / d) / 1e6;
-  const short = Math.min(w, h), long = Math.max(w, h);
+  const mbps = (f.size * 8 / d) / 1e6, short = Math.min(w, h);
   const res = short >= 2160 ? "4K" : short >= 1080 ? "1080p" : short >= 720 ? "720p" : `${short}p`;
-  const resOk = short >= 1080;
-  const brOk = mbps >= (short >= 2160 ? 20 : 8);
-  $("#quality").innerHTML =
-    `<span class="${resOk ? "ok" : "bad"}"><b>${res}</b> ${w}×${h}</span> · <span class="${brOk ? "ok" : "bad"}"><b>${mbps.toFixed(1)} Mbps</b></span> · ${fmtDur(d)}` +
-    (!resOk ? ` — export at 1080×1920 or higher` : !brOk ? ` — low bitrate; export at ${short >= 2160 ? "20" : "8–12"} Mbps+ (H.264/H.265, AAC)` : ` — platforms will re-encode, but this is a strong source`);
+  const resOk = short >= 1080, brOk = mbps >= (short >= 2160 ? 20 : 8);
+  $("#quality").innerHTML = `<span class="${resOk ? "ok" : "bad"}"><b>${res}</b></span> · <span class="${brOk ? "ok" : "bad"}"><b>${mbps.toFixed(1)} Mbps</b></span>` +
+    (!resOk ? `. Export at 1080×1920 or higher` : !brOk ? `. Export at ${short >= 2160 ? "20" : "8 to 12"} Mbps or more` : ``);
 }
 
-// ---- caption ----
+// ---------- caption ----------
 const caption = $("#caption");
 caption.value = localStorage.getItem("cp.caption") || "";
 function renderCounts() {
-  const n = caption.value.length;
-  localStorage.setItem("cp.caption", caption.value);
+  const n = caption.value.length; localStorage.setItem("cp.caption", caption.value);
   const over = PLATFORMS.filter((p) => n > p.limit && state.selected.has(p.key)).map((p) => p.name.split(" ")[0]);
   const title = (caption.value.split("\n").find((l) => l.trim()) || "").length;
-  let msg = `${n.toLocaleString()} characters`;
-  if (title > 100) msg += `. First line is ${title}; YouTube cuts the title at 100`;
-  if (over.length) msg += `. Too long for ${over.join(" and ")}`;
-  $("#counts").textContent = msg;
-  $("#counts").classList.toggle("over", over.length > 0 || title > 100);
-  autosize();
+  let msg = `${n.toLocaleString()}`;
+  if (title > 100) msg += ` · YouTube title cut at 100`;
+  if (over.length) msg += ` · too long for ${over.join(", ")}`;
+  $("#counts").textContent = msg; $("#counts").classList.toggle("over", over.length > 0 || title > 100);
+  const lines = caption.value.split("\n"); const first = lines.findIndex((l) => l.trim());
+  $("#capTitle").textContent = first >= 0 ? lines[first].trim() : "";
+  $("#capBody").textContent = first >= 0 ? lines.slice(first + 1).join("\n").trim() : "";
+  caption.style.height = "auto"; caption.style.height = Math.min(Math.max(caption.scrollHeight, 66), 120) + "px";
 }
-function autosize() { caption.style.height = "auto"; caption.style.height = Math.max(caption.scrollHeight, 140) + "px"; }
 caption.addEventListener("input", renderCounts); renderCounts();
 
-// ---- post ----
+// ---------- post ----------
 function updatePostButton() {
   const n = [...state.selected].filter((k) => state.status?.platforms?.[k]?.connected).length;
-  const btn = $("#post");
-  btn.disabled = state.busy || !state.file || n === 0;
-  btn.textContent = state.busy ? "Posting…" : n > 1 ? `Post to ${n} platforms` : n === 1 ? "Post" : "Post";
-  $("#hint").textContent = !state.file ? "Add a video to start." : n === 0 ? "Choose at least one platform." : "";
+  $("#post").disabled = state.busy || !state.file || n === 0;
+  $("#post").textContent = state.busy ? "Posting…" : "Post";
 }
-
 $("#post").addEventListener("click", async () => {
   const platforms = [...state.selected].filter((k) => state.status?.platforms?.[k]?.connected);
   const fd = new FormData();
-  fd.append("video", state.file);
-  fd.append("caption", caption.value);
+  fd.append("video", state.file); fd.append("caption", caption.value);
   fd.append("platforms", JSON.stringify(platforms));
   fd.append("options", JSON.stringify({ ...opts, all: { durationSec: state.durationSec } }));
-  state.busy = true; updatePostButton();
-  renderPlatforms(Object.fromEntries(platforms.map((k) => [k, { state: "running", step: "Uploading" }])));
+  state.busy = true; state.open.clear();
+  state.results = Object.fromEntries(platforms.map((k) => [k, { state: "running", step: "Uploading" }]));
+  renderPlatforms();
   let data;
   try {
-    const r = await fetch("/api/post", { method: "POST", body: fd });
-    data = await r.json();
+    const r = await fetch("/api/post", { method: "POST", body: fd }); data = await r.json();
     if (!r.ok) throw new Error(data.error || "Upload failed");
-  } catch (e) {
-    state.busy = false; toast(e.message); renderPlatforms(); return;
-  }
+  } catch (e) { state.busy = false; state.results = null; toast(e.message); renderPlatforms(); return; }
   pollJob(data.id);
 });
-
 async function pollJob(id) {
   const job = await (await fetch(`/api/jobs/${id}`)).json();
-  renderPlatforms(job.results);
+  state.results = job.results; renderPlatforms();
   if (!job.finishedAt) return setTimeout(() => pollJob(id), 2000);
   state.busy = false; updatePostButton();
+  saveRecent(job);
   const bad = Object.values(job.results).filter((r) => r.state === "error").length;
-  toast(bad ? `Finished with ${bad} problem${bad > 1 ? "s" : ""}` : "Posted everywhere");
+  toast(bad ? `Finished with ${bad} problem${bad > 1 ? "s" : ""}` : "Posted");
 }
 
-// ---- init ----
+// ---------- recent ----------
+function saveRecent(job) {
+  let list = []; try { list = JSON.parse(localStorage.getItem("cp.recent") || "[]"); } catch {}
+  list.unshift({ t: Date.now(), title: (job.caption || "").split("\n").find((l) => l.trim()) || job.file || "Untitled", links: Object.fromEntries(Object.entries(job.results).filter(([, r]) => r.state === "done" && r.url).map(([k, r]) => [k, r.url])) });
+  localStorage.setItem("cp.recent", JSON.stringify(list.slice(0, 8)));
+  renderRecent();
+}
+function renderRecent() {
+  let list = []; try { list = JSON.parse(localStorage.getItem("cp.recent") || "[]"); } catch {}
+  $("#recentBlock").hidden = !list.length;
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+  $("#recent").innerHTML = list.map((e) => `<div class="rc"><span class="t">${e.title.replace(/</g, "&lt;")} <span class="w">${ago(e.t)}</span></span><span class="links">${Object.entries(e.links).map(([k, u]) => `<a class="pf pf-${k}" href="${u}" target="_blank" rel="noopener" title="${k}"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/${k}.svg" alt=""></a>`).join("")}</span></div>`).join("");
+}
+renderRecent();
+
+// ---------- background ----------
+const water = mountWater($("#water"), localStorage.getItem("cp.theme") || "ocean");
+function applyTheme(k) {
+  localStorage.setItem("cp.theme", k); water.setTheme(k);
+  document.querySelector(".stage").classList.toggle("light", k === "none");
+  paintPost(k); renderThemeMenu();
+}
+function paintPost(k) {
+  const t = THEMES[k]; const btn = $("#post");
+  if (t && t.mode >= 0) { btn.style.background = t.swatch; btn.classList.add("themed"); } else { btn.style.background = ""; btn.classList.remove("themed"); }
+}
+function renderThemeMenu() {
+  const cur = localStorage.getItem("cp.theme") || "ocean";
+  $("#bgPop").innerHTML = Object.entries(THEMES).map(([k, t]) => `<button type="button" data-theme="${k}" aria-pressed="${k === cur}"><span class="sw" style="background:${t.swatch}"></span>${t.label}</button>`).join("");
+  $("#bgPop").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { applyTheme(b.dataset.theme); closeMenu(); }));
+}
+const closeMenu = () => { $("#bgPop").hidden = true; $("#bgBtn").setAttribute("aria-expanded", "false"); };
+$("#bgBtn").addEventListener("click", (e) => { e.stopPropagation(); const open = $("#bgPop").hidden; $("#bgPop").hidden = !open; $("#bgBtn").setAttribute("aria-expanded", String(open)); });
+document.addEventListener("click", (e) => { if (!e.target.closest(".bgmenu")) closeMenu(); });
+document.querySelector(".stage").classList.toggle("light", (localStorage.getItem("cp.theme") || "ocean") === "none");
+paintPost(localStorage.getItem("cp.theme") || "ocean");
+renderThemeMenu();
+
+// ---------- init ----------
 loadStatus();
 const q = new URLSearchParams(location.search);
 if (q.get("connected")) { toast(`${q.get("connected")} connected`); history.replaceState({}, "", "/"); }
