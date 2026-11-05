@@ -5,10 +5,16 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "setup": "node setup.js",
+    "post": "node cli.js",
+    "status": "node cli.js --status"
   },
   "engines": {
     "node": ">=18"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "bin": {
+    "crosspost": "./cli.js"
+  }
 }

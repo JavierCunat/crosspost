@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="560" viewBox="0 0 1040 560">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a8a92"/></marker></defs>
+<rect width="1040" height="560" fill="#fafafa"/>
+<text x="32" y="40" font-size="20" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">How Crosspost posts one video to four platforms</text>
+<text x="32" y="62" font-size="12" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Two front doors, one core. The core runs the platforms in parallel; each platform runs its own steps in order.</text>
+<rect x="32" y="92" width="200" height="64" rx="10" fill="#eef3fb" stroke="#9fb6dc" stroke-width="1"/>
+<text x="48" y="116" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Web UI</text>
+<text x="48" y="136" font-size="11" font-weight="400" fill="#4a5568" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">POST /api/post, then poll the job</text>
+<rect x="32" y="168" width="200" height="64" rx="10" fill="#eef3fb" stroke="#9fb6dc" stroke-width="1"/>
+<text x="48" y="192" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">CLI</text>
+<text x="48" y="212" font-size="11" font-weight="400" fill="#4a5568" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">node cli.js clip.mp4 --caption …</text>
+<rect x="300" y="92" width="250" height="140" rx="10" fill="#eaf6ee" stroke="#8fc39f" stroke-width="1"/>
+<text x="316" y="118" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lib/crosspost.js</text>
+<text x="316" y="140" font-size="11" font-weight="400" fill="#2f5d3c" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">crosspost({ filePath, caption,</text>
+<text x="316" y="156" font-size="11" font-weight="400" fill="#2f5d3c" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">   platforms, options, onUpdate })</text>
+<text x="316" y="182" font-size="11" font-weight="400" fill="#4a5568" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Promise.allSettled over the selected</text>
+<text x="316" y="198" font-size="11" font-weight="400" fill="#4a5568" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">platforms. Same read-only file for all.</text>
+<text x="316" y="214" font-size="11" font-weight="400" fill="#4a5568" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">One failure never stops the others.</text>
+<path d="M232,124 L298,140" stroke="#8a8a92" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M232,200 L298,184" stroke="#8a8a92" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="618" y="92" width="390" height="140" rx="10" fill="#f6f0fb" stroke="#b89ad1" stroke-width="1"/>
+<text x="634" y="118" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">lib/platforms.js  — the registry</text>
+<text x="634" y="142" font-size="11" font-weight="400" fill="#4a5568" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Every platform implements the same interface:</text>
+<text x="634" y="160" font-size="11" font-weight="400" fill="#5b3f78" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">configured()  connected()  publish({...})</text>
+<text x="634" y="178" font-size="11" font-weight="400" fill="#5b3f78" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">authUrl()  exchangeCode()   ← OAuth platforms only</text>
+<text x="634" y="204" font-size="11" font-weight="400" fill="#4a5568" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Add a platform = one new file + one line here. The UI, CLI,</text>
+<text x="634" y="220" font-size="11" font-weight="400" fill="#4a5568" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">/api/status and /auth/&lt;provider&gt; pick it up automatically.</text>
+<path d="M550,162 L616,162" stroke="#8a8a92" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="32" y="268" width="236" height="222" rx="12" fill="#ffffff" stroke="#d0d0d4" stroke-width="1"/>
+<rect x="32" y="268" width="236" height="6" rx="3" fill="#e1306c"/>
+<text x="46" y="298" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Instagram Reels</text>
+<text x="46" y="316" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Graph API · create-then-fill</text>
+<circle cx="54" cy="336" r="8" fill="#e1306c" opacity="0.9"/>
+<text x="54" y="340" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">1</text>
+<text x="72" y="340" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST /media → container id</text>
+<circle cx="54" cy="358" r="8" fill="#e1306c" opacity="0.9"/>
+<text x="54" y="362" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">2</text>
+<text x="72" y="362" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST whole file to rupload</text>
+<circle cx="54" cy="380" r="8" fill="#e1306c" opacity="0.9"/>
+<text x="54" y="384" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">3</text>
+<text x="72" y="384" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">poll until FINISHED</text>
+<circle cx="54" cy="402" r="8" fill="#e1306c" opacity="0.9"/>
+<text x="54" y="406" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">4</text>
+<text x="72" y="406" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST /media_publish → live</text>
+<text x="46" y="476" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Permanent Page token (.env)</text>
+<path d="M150.0,258 L150.0,267" stroke="#8a8a92" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="278" y="268" width="236" height="222" rx="12" fill="#ffffff" stroke="#d0d0d4" stroke-width="1"/>
+<rect x="278" y="268" width="236" height="6" rx="3" fill="#1877f2"/>
+<text x="292" y="298" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Facebook Reels</text>
+<text x="292" y="316" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Graph API · create-then-fill</text>
+<circle cx="300" cy="336" r="8" fill="#1877f2" opacity="0.9"/>
+<text x="300" y="340" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">1</text>
+<text x="318" y="340" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST video_reels start → id</text>
+<circle cx="300" cy="358" r="8" fill="#1877f2" opacity="0.9"/>
+<text x="300" y="362" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">2</text>
+<text x="318" y="362" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST whole file to rupload</text>
+<circle cx="300" cy="380" r="8" fill="#1877f2" opacity="0.9"/>
+<text x="300" y="384" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">3</text>
+<text x="318" y="384" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST video_reels finish → live</text>
+<circle cx="300" cy="402" r="8" fill="#1877f2" opacity="0.9"/>
+<text x="300" y="406" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">4</text>
+<text x="318" y="406" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">poll status (early 400 = wait)</text>
+<text x="292" y="476" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Same Page token as Instagram</text>
+<path d="M396.0,258 L396.0,267" stroke="#8a8a92" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="524" y="268" width="236" height="222" rx="12" fill="#ffffff" stroke="#d0d0d4" stroke-width="1"/>
+<rect x="524" y="268" width="236" height="6" rx="3" fill="#111111"/>
+<text x="538" y="298" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">TikTok</text>
+<text x="538" y="316" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Content Posting API · init-then-chunk</text>
+<circle cx="546" cy="336" r="8" fill="#111111" opacity="0.9"/>
+<text x="546" y="340" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">1</text>
+<text x="564" y="340" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">refresh token if &gt; 24 h</text>
+<circle cx="546" cy="358" r="8" fill="#111111" opacity="0.9"/>
+<text x="546" y="362" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">2</text>
+<text x="564" y="362" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST creator_info (required)</text>
+<circle cx="546" cy="380" r="8" fill="#111111" opacity="0.9"/>
+<text x="546" y="384" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">3</text>
+<text x="564" y="384" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST init {size, chunks} → URL</text>
+<circle cx="546" cy="402" r="8" fill="#111111" opacity="0.9"/>
+<text x="546" y="406" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">4</text>
+<text x="564" y="406" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">PUT chunks + Content-Range</text>
+<circle cx="546" cy="424" r="8" fill="#111111" opacity="0.9"/>
+<text x="546" y="428" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">5</text>
+<text x="564" y="428" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">poll status → inbox / posted</text>
+<text x="538" y="476" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">OAuth refresh token (tokens.json)</text>
+<path d="M642.0,258 L642.0,267" stroke="#8a8a92" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="770" y="268" width="236" height="222" rx="12" fill="#ffffff" stroke="#d0d0d4" stroke-width="1"/>
+<rect x="770" y="268" width="236" height="6" rx="3" fill="#ff0000"/>
+<text x="784" y="298" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">YouTube Shorts</text>
+<text x="784" y="316" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Data API v3 · resumable session</text>
+<circle cx="792" cy="336" r="8" fill="#ff0000" opacity="0.9"/>
+<text x="792" y="340" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">1</text>
+<text x="810" y="340" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">refresh token if &gt; 1 h</text>
+<circle cx="792" cy="358" r="8" fill="#ff0000" opacity="0.9"/>
+<text x="792" y="362" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">2</text>
+<text x="810" y="362" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">POST metadata → session URL</text>
+<circle cx="792" cy="380" r="8" fill="#ff0000" opacity="0.9"/>
+<text x="792" y="384" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">3</text>
+<text x="810" y="384" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">PUT whole file → video id</text>
+<circle cx="792" cy="402" r="8" fill="#ff0000" opacity="0.9"/>
+<text x="792" y="406" font-size="9.5" font-weight="600" fill="#fff" text-anchor="middle" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">4</text>
+<text x="810" y="406" font-size="10.5" font-weight="400" fill="#2b2b30" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">no publish step needed</text>
+<text x="784" y="476" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">OAuth refresh token (tokens.json)</text>
+<path d="M888.0,258 L888.0,267" stroke="#8a8a92" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M425,232 L425,250 L150.0,250 M425,250 L888.0,250" stroke="#8a8a92" stroke-width="1.5" fill="none"/>
+<path d="M150.0,250 L150.0,257" stroke="#8a8a92" stroke-width="1.5" fill="none"/>
+<path d="M396.0,250 L396.0,257" stroke="#8a8a92" stroke-width="1.5" fill="none"/>
+<path d="M642.0,250 L642.0,257" stroke="#8a8a92" stroke-width="1.5" fill="none"/>
+<path d="M888.0,250 L888.0,257" stroke="#8a8a92" stroke-width="1.5" fill="none"/>
+<text x="32" y="538" font-size="10.5" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">Bytes travel as the body of an HTTP request from Node&#x27;s fetch(). Only TikTok splits the file (≤64 MB = one chunk). No platform has a quality setting: upload the best source you have.</text>
+</svg>
