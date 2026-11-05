@@ -4,9 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Crosspost</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
     --bg: #ffffff;
@@ -20,7 +17,7 @@
     --ig: #e1306c; --fb: #1877f2; --tt: #121214; --yt: #ff0000;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.5 "Albert Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, sans-serif; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
   button { font: inherit; }
@@ -110,7 +107,7 @@
   .pf-instagram { background: var(--ig); } .pf-facebook { background: var(--fb); } .pf-tiktok { background: var(--tt); } .pf-youtube { background: var(--yt); }
   .row-off .pf, .row-unavailable .pf { opacity: .25; filter: grayscale(1); }
   .row-unavailable .pf { cursor: default; }
-  .row-name { font-weight: 600; font-size: 18px; letter-spacing: -.01em; }
+  .row-name { font-weight: 600; font-size: 18px; letter-spacing: -.015em; }
   .row-off .row-name { color: var(--faint); }
   .row-status { font-size: 13px; color: var(--grey); margin-top: 2px; }
   .row-error .row-status { color: var(--red); }
