@@ -1,58 +1,91 @@
 # Crosspost
 
-Post one vertical video and one caption to **Instagram Reels, Facebook Reels, TikTok and YouTube Shorts** at once. Runs on your own machine, zero dependencies, nothing to install beyond Node.
+Post one vertical video and one caption to **Instagram Reels, Facebook Reels, TikTok and YouTube Shorts** at once. Runs on your own computer. Zero dependencies, nothing to install beyond Node. Fork it, run it, keep your keys to yourself.
 
-Two ways to use it, same engine underneath:
+![How to use Crosspost in five steps](docs/how-to-use.svg)
 
-```
-npm start                                   # web app at http://localhost:3000 — drop a video, write, post
-node cli.js clip.mp4 --caption "hello"      # terminal — same thing, scriptable
-```
+## Let Claude set it up for you
 
-## Quick start
+Connecting the four platforms is the only fiddly part: each one wants a developer app, a few permissions, and a sign-in. If you have [Claude](https://claude.ai) with the **Claude in Chrome** extension, Claude can click through all of that for you while you watch, stopping only where it genuinely needs you (logging in, approving a permission screen, pasting a code from your email).
+
+1. Install Node from [nodejs.org](https://nodejs.org) and download this repo (green **Code** button → **Download ZIP**, unzip it somewhere like Documents).
+2. In Chrome, sign in to Facebook, Instagram, TikTok and Google with the accounts you post from.
+3. Open [claude.ai](https://claude.ai), make sure Claude in Chrome is connected, and paste this:
+
+> I've downloaded the Crosspost repo to `~/Documents/crosspost` (README: https://github.com/JavierCunat/crosspost). Please set up the platform connections for me following the README's "Platform setup" section, in this order: Meta (Instagram + Facebook), YouTube, then TikTok. Use Chrome to do the developer-console work yourself. Stop and tell me whenever you need me to log in, approve a permission dialog, enter a code, or run a command in Terminal, and give me the exact thing to do. Write the resulting keys into `.env` in that folder and never paste them into the chat. When everything shows as connected in `node cli.js --status`, tell me how to start the app.
+
+4. Do what Claude asks when it asks. Budget about 45 minutes the first time, mostly waiting on the platforms.
+
+If you'd rather do it by hand, every click is written out under **Platform setup** below.
+
+## Quick start (by hand)
 
 ```
 git clone https://github.com/JavierCunat/crosspost.git && cd crosspost
 npm run setup        # checks Node ≥ 18, creates .env, tells you what each platform still needs
-npm start            # open http://localhost:3000, click Connect next to each platform
+npm start            # http://localhost:3000 — click Connect next to each platform
 ```
 
-You don't need all four. Start with whichever you have credentials for; the others just show as "not set up".
+Or double-click **Start Crosspost.command** (macOS) to start the app and open it in your browser.
+
+You don't need all four platforms. Connect whichever you have; the others show as "not set up".
 
 | Platform | What you need | Time | What a post does |
 |---|---|---|---|
-| Instagram Reels | Instagram professional account linked to a Facebook Page, plus a Meta app | ~15 min | Goes live with your caption |
-| Facebook Reels | Same Meta app (comes free with the above) | 0 | Goes live on your Page |
+| Instagram Reels | Professional account linked to a Facebook Page, plus a Meta app | ~15 min | Goes live with your caption |
+| Facebook Reels | The same Meta app | 0 | Goes live on your Page |
 | TikTok | A TikTok developer app in **sandbox** mode | ~15 min + a one-time HTTPS tunnel | Lands in your TikTok inbox as a draft; you paste the caption and tap Post |
 | YouTube Shorts | A Google Cloud project with an OAuth client | ~10 min | Uploads **private**; you flip it to public in Studio |
 
-TikTok and YouTube land as draft/private because both platforms force that until an app passes their review. For a personal tool it's still most of the work done: the video is uploaded and the title/description are in place. Links to the review forms are at the bottom if you want to go all the way.
+TikTok and YouTube land as draft/private because both platforms force that until an app passes their review. Links to the review forms are at the bottom if you want to go all the way.
+
+## Using it
+
+**Web app.** Drop a video on the left, write the caption under it (the first line becomes the YouTube title; the caption also previews on the video). On the right, each platform has a wire running from the video to it: click a wire to skip that platform, click the dot where the wires meet to clear or select all, click a row to open its options, drag rows to reorder. Click the video itself to pick a **cover frame** from a filmstrip or scrubber. Press **Post**. Wires turn green as each platform finishes, with a link to the result. Pick a background from the button top-left if the water isn't your thing.
+
+**Slides to video.** Drop several images (PNG/JPEG/WebP) instead of a video and Crosspost turns them into a 1080×1920 MP4: drag to reorder, pick seconds per slide and a slide/fade/cut transition, press **Make video**, and the result loads as your video. Handy for reposting TikTok photo slides as Reels. Needs ffmpeg (`brew install ffmpeg` on a Mac).
+
+**Terminal.** Same engine, scriptable:
+
+```
+node cli.js clip.mp4 --caption "first line is the YouTube title"
+node cli.js clip.mp4 --caption-file caption.txt --to instagram,tiktok
+node cli.js --status
+```
+
+**Caption writing (optional).** Add your own Claude API key or a local model to `.env` and a **Write for me** button appears under the caption: type one sentence about the video and it drafts a hook, a couple of lines and hashtags, which you then edit. Keys stay on your machine; the request goes straight from your computer to the API you chose.
+
+```
+ANTHROPIC_API_KEY=sk-ant-…          # console.anthropic.com, uses claude-haiku-5-5 by default
+# or
+OLLAMA_URL=http://localhost:11434   # ollama.com, uses llama3.2 by default
+CAPTION_MODEL=                      # override the model for either
+```
+
+## Options
+
+The Options panel (click a platform row) shows only switches the APIs honor:
+
+- **Instagram** — show on profile grid, allow comments. Remix/share follow your account settings. `@mentions` in the caption are real mentions.
+- **Facebook** — no per-post options; `@` is plain text.
+- **TikTok** — *Draft to inbox* (default) or *Post directly*: who can view (options from TikTok's `creator_info`), comments, Duet, Stitch, brand disclosures, AI flag. `@mentions` and `#hashtags` work in direct mode. Direct posts stay "Only me" until the app passes TikTok's audit.
+- **YouTube** — visibility, notify subscribers, altered/synthetic disclosure, made-for-kids. Caption hashtags become tags; `@handle` becomes a link.
+
+**Cover frame.** Instagram and TikTok (direct mode) take the timestamp you pick; YouTube gets the frame uploaded as a custom thumbnail, which needs a phone-verified channel. Facebook has no cover parameter and picks its own.
+
+There is no upload-quality setting on any platform; they re-encode what you send. The file info shows resolution and bitrate and flags anything under 1080p or ~8 Mbps. Export at 1080×1920 or higher, H.264/H.265, 8–12 Mbps+.
 
 ## How it works
 
-![Architecture: two front doors, one core, four platform lanes](docs/architecture.svg)
+![Architecture](docs/architecture.svg)
 
-The browser (or the CLI) hands one video and one caption to `lib/crosspost.js`, which runs every selected platform **in parallel**: they share nothing except the read-only file, so total time is the slowest platform rather than the sum, and one failure never affects the others. Inside each platform the API steps run in order, because each needs the id the previous step returned. The four platforms turn out to be three upload protocols: Meta is *create-then-fill* (get a container id, POST the bytes, publish), TikTok is *init-then-chunk* (declare size and chunk plan, PUT byte ranges), YouTube is a *resumable session* (POST metadata, PUT bytes to the session URL).
-
-An editable version of the diagram is in [`docs/architecture.drawio`](docs/architecture.drawio) (open at app.diagrams.net).
+The browser (or the CLI) hands one video and one caption to `lib/crosspost.js`, which runs every selected platform **in parallel**: they share nothing except the read-only file, so total time is the slowest platform rather than the sum, and one failure never affects the others. Inside each platform the API steps run in order. The four platforms are three upload protocols: Meta is *create-then-fill*, TikTok is *init-then-chunk*, YouTube is a *resumable session*. Editable diagram: [`docs/architecture.drawio`](docs/architecture.drawio).
 
 Credentials live in `.env`; OAuth tokens land in `tokens.json` after you click Connect. Both are gitignored. Uploaded files are deleted from `uploads/` once a job finishes.
 
 ### Adding a platform
 
-Write `lib/<name>.js` exporting `configured()`, `connected()`, `publish({ filePath, caption, onProgress })`, and if it uses OAuth, `authUrl(baseUrl)` and `exchangeCode(code, baseUrl)`. Register it in `lib/platforms.js`. The UI, CLI, status endpoint and `/auth/<name>` routes pick it up automatically.
-
-## Options and quality
-
-The Options panel only shows switches the APIs actually honor:
-
-- **Instagram** — show on profile grid (`share_to_feed`), allow comments (set right after publishing). Remix/share permissions follow your account settings; the API has no per-post switch. Facebook Reels has no per-post options.
-- **TikTok** — *Draft to inbox* (default; you choose privacy, comments etc. in the app when you post) or *Post directly*, which exposes who-can-view (options come from TikTok's `creator_info` for your account), comments, Duet, Stitch, the Your-brand / Branded-content disclosures and the AI-content flag. Direct posts stay "Only me" until the app passes TikTok's audit.
-- **YouTube** — visibility, notify subscribers, altered/synthetic-content disclosure, made-for-kids. Caption hashtags become tags. Comment settings aren't in the Data API; your channel default applies.
-
-There is no "upload quality" setting anywhere: every platform re-encodes what you send, so the source file is the only lever. The file info shows resolution, bitrate and duration and flags anything under 1080p or under ~8 Mbps (20 Mbps for 4K). Export at 1080×1920 or 2160×3840, H.264 or H.265, 8–12 Mbps (or higher), AAC audio, and let the platforms downscale.
-
-From the CLI, pass the same options as JSON: `node cli.js clip.mp4 --caption "…" --options opts.json` with e.g. `{"youtube":{"privacy":"unlisted","notifySubscribers":true},"tiktok":{"mode":"direct","privacy":"SELF_ONLY"},"instagram":{"shareToFeed":false}}`.
+Write `lib/<name>.js` exporting `configured()`, `connected()`, `publish({ filePath, caption, options, onProgress })`, and if it uses OAuth, `authUrl(baseUrl)` and `exchangeCode(code, baseUrl)`. Register it in `lib/platforms.js`. The UI, CLI, status endpoint and `/auth/<name>` routes pick it up automatically.
 
 ---
 
@@ -60,69 +93,64 @@ From the CLI, pass the same options as JSON: `node cli.js clip.mp4 --caption "�
 
 ### Meta (Instagram + Facebook)
 
-Prerequisite for both routes: your Instagram must be a **professional** account (Creator or Business) **linked to a Facebook Page** you admin. Instagram app → Settings → Account type and tools → Switch to professional; then link the Page under Accounts Center → Sharing across profiles. If you have no Page, create one (nobody has to follow it).
+Prerequisite: your Instagram must be a **professional** account (Creator or Business) **linked to a Facebook Page** you admin. Instagram app → Settings → Account type and tools → Switch to professional; then link the Page under Accounts Center → Sharing across profiles. No Page? Create one; nobody has to follow it.
 
 **Connect button (recommended)**
 
 1. developers.facebook.com/apps → Create App → use case *Other* → type *Business*. Add the **Instagram** product ("API setup with Facebook login") and the **Manage everything on your Page** use case.
-2. In each use case's *Customize* page, add these permissions: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`. They'll show "Ready for testing", which is all a personal app needs.
-3. Under *Facebook Login for Business → Settings*, add `http://localhost:3000/auth/meta/callback` to *Valid OAuth Redirect URIs*.
+2. In each use case's *Customize* page add: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`. "Ready for testing" is all a personal app needs.
+3. *Facebook Login for Business → Settings*: add `http://localhost:3000/auth/meta/callback` to *Valid OAuth Redirect URIs*.
 4. *App settings → Basic*: copy **App ID** and **App Secret** into `.env` as `META_APP_ID` / `META_APP_SECRET`.
-5. `npm start`, click **Connect** next to Instagram, approve, pick your Page and Instagram account. The app derives a Page token that never expires and saves it to `tokens.json`.
+5. `npm start`, click **Connect** next to Instagram, approve, pick your Page and Instagram account. The app derives a Page token that never expires.
 
 **Manual (paste a token)**
 
-Do steps 1–2 above, then in developers.facebook.com/tools/explorer select your app, add the six permissions, *Generate Access Token*. Paste it into developers.facebook.com/tools/debug/accesstoken → *Extend Access Token*. With the extended token back in Explorer run `GET me/accounts` and copy your Page's `access_token` into `.env` as `META_PAGE_TOKEN`. Start the app, open http://localhost:3000/api/meta/discover, and copy `page_id` / `ig_user_id` into `.env` as `FB_PAGE_ID` / `IG_USER_ID`.
-
-Instagram allows 100 API posts per account per 24 h.
+Do steps 1–2, then in developers.facebook.com/tools/explorer select your app, add the six permissions, *Generate Access Token*. Paste it into developers.facebook.com/tools/debug/accesstoken → *Extend Access Token*. With the extended token back in Explorer run `GET me/accounts` and copy your Page's `access_token` into `.env` as `META_PAGE_TOKEN`. Start the app, open http://localhost:3000/api/meta/discover, copy `page_id` / `ig_user_id` into `.env` as `FB_PAGE_ID` / `IG_USER_ID`.
 
 ### TikTok
 
-1. developers.tiktok.com/apps → *Connect an app* → Individual → type *Other*. App names are global, so pick something unique.
-2. Open the **Sandbox** tab → *Create Sandbox*. Everything below happens in the sandbox; it works with your own account and needs no review.
-3. *Add products*: **Login Kit** and **Content Posting API** (turn on *Direct Post* too). Scopes `user.info.basic`, `video.upload`, `video.publish` appear automatically.
-4. Fill the required basics: icon (1024×1024), category, description, Terms and Privacy URLs (any page you control), *Web* platform + website URL.
+1. developers.tiktok.com/apps → *Connect an app* → Individual → type *Other*. App names are global; pick something unique.
+2. Open the **Sandbox** tab → *Create Sandbox*. Everything below is in the sandbox: it works with your own account and needs no review.
+3. *Add products*: **Login Kit** and **Content Posting API** (turn on *Direct Post*). Scopes `user.info.basic`, `video.upload`, `video.publish` appear automatically.
+4. Fill the required basics: icon (`public/icon.png` works), category, description, Terms and Privacy URLs (any page you control), *Web* platform + website URL.
 5. **Redirect URI must be HTTPS and not localhost.** For the one-time sign-in, run a tunnel:
    ```
    brew install cloudflared && cloudflared tunnel --url http://localhost:3000
    ```
-   Put the printed `https://….trycloudflare.com` in `.env` as `BASE_URL`, and add `https://….trycloudflare.com/auth/tiktok/callback` as the Login Kit redirect URI. *Apply changes*.
+   Put the printed `https://….trycloudflare.com` in `.env` as `BASE_URL`, add `https://….trycloudflare.com/auth/tiktok/callback` as the Login Kit redirect URI, *Apply changes*.
 6. *Sandbox settings → Target users → Add account*: log in with the TikTok account you post from.
 7. Copy the sandbox **Client key / Client secret** into `.env` as `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET`. `npm start`, click **Connect** next to TikTok, approve.
 8. Set `BASE_URL` back to `http://localhost:3000`, restart, close the tunnel. The refresh token lasts a year.
 
-`TIKTOK_MODE=inbox` (default) sends a draft to your TikTok inbox. `direct` posts with the caption attached but forced private until the app passes TikTok's audit, and requires your account to be set private while posting — inbox is the practical choice.
-
 ### YouTube
 
 1. console.cloud.google.com → new project → *APIs & Services → Library* → enable **YouTube Data API v3**.
-2. *Google Auth Platform → Get started*: app name, your email, audience **External**, contact email, agree. Under *Audience → Test users* add your own Google account (required while the app is in Testing).
-3. *Clients → Create client* → **Web application** → authorized redirect URI `http://localhost:3000/auth/youtube/callback`. Copy the client ID and secret into `.env` as `YT_CLIENT_ID` / `YT_CLIENT_SECRET`.
-4. `npm start`, click **Connect** next to YouTube Shorts. You'll see Google's "app isn't verified" screen (expected in Testing): Advanced → Go to Crosspost → allow.
-
-Shorts need no flag: a vertical video up to 3 minutes is filed as a Short. Uploads have their own quota of 100 per day.
+2. *Google Auth Platform → Get started*: app name, your email, audience **External**, contact email, agree. *Audience → Test users*: add your own Google account.
+3. *Clients → Create client* → **Web application** → redirect URI `http://localhost:3000/auth/youtube/callback`. Copy the client ID and secret into `.env` as `YT_CLIENT_ID` / `YT_CLIENT_SECRET`.
+4. `npm start`, click **Connect** next to YouTube Shorts. On Google's "app isn't verified" screen: Advanced → Go to Crosspost → allow.
 
 ---
 
 ## Going fully public on TikTok and YouTube
 
-- **TikTok Content Posting audit** — developers.tiktok.com/application/content-posting-api. Lifts the private-only rule. Reviewers require a posting UI with a privacy picker, comment/duet/stitch toggles and the branded-content disclosure (not built here yet), plus a demo video.
-- **YouTube API compliance audit** — support.google.com/youtube/contact/yt_api_form. Choose *Complete a compliance audit*, apply as an individual, list your Cloud project number. Separately, publishing the OAuth consent screen triggers Google's OAuth verification.
+- **TikTok Content Posting audit** — developers.tiktok.com/application/content-posting-api. The direct-post options panel here already shows what reviewers require (privacy picker, interaction toggles, brand disclosure with TikTok's wording); you'll also need a demo video.
+- **YouTube API compliance audit** — support.google.com/youtube/contact/yt_api_form. *Complete a compliance audit*, apply as an individual, list your Cloud project number.
 
 ## Layout
 
 ```
-server.js           web front door: static UI, /api/post, /api/jobs/:id, generic /auth/:provider
-cli.js              terminal front door: node cli.js video.mp4 --caption "…" [--to a,b]
+server.js           web front door: static UI, /api/post, /api/jobs/:id, /api/caption, /auth/:provider
+cli.js              terminal front door
 setup.js            npm run setup — readiness check
 lib/crosspost.js    the core: run selected platforms in parallel, report progress
 lib/platforms.js    registry + status()
-lib/meta.js         Instagram + Facebook (create-then-fill uploads, Connect flow)
-lib/tiktok.js       TikTok (init-then-chunk; ≤64 MB = one chunk, else 64 MB chunks)
-lib/youtube.js      YouTube (resumable session)
+lib/meta.js         Instagram + Facebook
+lib/tiktok.js       TikTok
+lib/youtube.js      YouTube
+lib/caption.js      optional caption writing (Claude API or Ollama)
+lib/slides.js       images -> vertical video via ffmpeg
 lib/http.js         .env loader, static files, streaming multipart parser
 lib/util.js         token store, helpers
-public/             index.html, app.js, icon.png
+public/             index.html, app.js, water.js (backgrounds), icon.png
+docs/               how-to-use.svg, architecture.svg, architecture.drawio
 ```
-
-Captions: Instagram and Facebook get the full text. YouTube uses the first non-empty line as the title (≤100 chars) and the full text as the description. TikTok direct mode uses the full text as the post title (≤2200); inbox mode has no caption, you paste it in the app.

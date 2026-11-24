@@ -78,6 +78,7 @@ async function loadCreator() {
 // ---------- rows ----------
 async function loadStatus() {
   try { state.status = await (await fetch("/api/status")).json(); } catch { state.status = { platforms: {} }; }
+  $("#writeBtn").hidden = !state.status.caption;
   renderPlatforms();
 }
 function renderPlatforms() {
@@ -249,13 +250,19 @@ drop.addEventListener("click", () => { if (!state.file) fileInput.click(); });
 drop.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !state.file) { e.preventDefault(); fileInput.click(); } });
 ["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
 ["dragleave", "drop"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "drop" || e.relatedTarget === null) drop.classList.remove("drag"); }));
-document.addEventListener("drop", (e) => { const f = e.dataTransfer?.files?.[0]; if (f && f.type.startsWith("video/")) setFile(f); });
-fileInput.addEventListener("change", () => { if (fileInput.files[0]) setFile(fileInput.files[0]); });
+function takeFiles(list) {
+  const files = [...(list || [])]; if (!files.length) return;
+  const imgs = files.filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
+  if (imgs.length) return openSlides(imgs);
+  const v = files.find((f) => f.type.startsWith("video/")); if (v) setFile(v);
+}
+document.addEventListener("drop", (e) => takeFiles(e.dataTransfer?.files));
+fileInput.addEventListener("change", () => takeFiles(fileInput.files));
 $("#replace").addEventListener("click", (e) => { e.stopPropagation(); fileInput.value = ""; fileInput.click(); });
 
 function fmtDur(s) { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function setFile(f) {
-  state.file = f; state.results = null;
+  state.file = f; state.results = null; cover.ms = null; cover.stripFor = null; if (cover.picking) closePicker(false); setCoverChip();
   if (!f) { preview.removeAttribute("src"); drop.classList.remove("has"); $("#quality").textContent = ""; updatePostButton(); return; }
   preview.src = URL.createObjectURL(f); preview.play().catch(() => {});
   drop.classList.add("has");
@@ -280,6 +287,117 @@ function renderQuality(f, w, h, d) {
     (!resOk ? `. Export at 1080×1920 or higher` : !brOk ? `. Export at ${short >= 2160 ? "20" : "8 to 12"} Mbps or more` : ``);
 }
 
+// ---------- slides -> video ----------
+const slides = { imgs: [], open: false };
+const slidesPanel = $("#slidesPanel"), slideGrid = $("#slideGrid");
+function openSlides(imgs) {
+  if (state.status && state.status.ffmpeg === false) { alert("Making a video from images needs ffmpeg.\n\nIn Terminal: brew install ffmpeg\nthen restart Crosspost."); return; }
+  slides.imgs = imgs.slice(0, 30); slides.open = true;
+  slidesPanel.parentElement.classList.add("slides");
+  slidesPanel.style.setProperty("--pick-top", `${drop.offsetTop + drop.offsetHeight + 12}px`);
+  slidesPanel.hidden = false; $("#slideErr").textContent = ""; renderSlides();
+}
+function closeSlides() { slides.open = false; slidesPanel.hidden = true; slidesPanel.parentElement.classList.remove("slides"); slides.imgs = []; }
+function renderSlides() {
+  slideGrid.innerHTML = "";
+  slides.imgs.forEach((f, i) => {
+    const d = document.createElement("div"); d.className = "sl"; d.draggable = true; d.dataset.i = i;
+    const im = document.createElement("img"); im.src = URL.createObjectURL(f); im.alt = f.name;
+    const n = document.createElement("i"); n.textContent = i + 1;
+    d.append(im, n);
+    d.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", String(i)); e.dataTransfer.effectAllowed = "move"; });
+    d.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); d.classList.add("over"); });
+    d.addEventListener("dragleave", () => d.classList.remove("over"));
+    d.addEventListener("drop", (e) => {
+      e.preventDefault(); e.stopPropagation(); d.classList.remove("over");
+      const from = Number(e.dataTransfer.getData("text/plain")); if (Number.isNaN(from) || from === i) return;
+      const [m] = slides.imgs.splice(from, 1); slides.imgs.splice(i, 0, m); renderSlides();
+    });
+    slideGrid.appendChild(d);
+  });
+  slideInfo();
+}
+function slideInfo() {
+  const n = slides.imgs.length, s = Number($("#slideSec").value) || 3, fx = $("#slideFx").value;
+  const t = fx === "cut" ? 0 : Math.min(0.45, s / 2);
+  $("#slideInfo").textContent = `${n} slide${n === 1 ? "" : "s"} · ${fmtDur(n * s - (n - 1) * t)}`;
+}
+$("#slideSec").addEventListener("input", slideInfo); $("#slideFx").addEventListener("change", slideInfo);
+$("#slideCancel").addEventListener("click", closeSlides);
+$("#slideMake").addEventListener("click", async () => {
+  const btn = $("#slideMake"); btn.disabled = true; btn.textContent = "Rendering…"; $("#slideErr").textContent = "";
+  try {
+    const fd = new FormData();
+    slides.imgs.forEach((f, i) => fd.append(`img${i}`, f, f.name));
+    fd.append("seconds", $("#slideSec").value); fd.append("transition", $("#slideFx").value);
+    const r = await fetch("/api/slides", { method: "POST", body: fd }); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    const blob = await (await fetch(j.url)).blob();
+    const name = `slides-${new Date().toISOString().slice(0, 10)}.mp4`;
+    closeSlides(); setFile(new File([blob], name, { type: "video/mp4" }));
+  } catch (e) { $("#slideErr").textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = "Make video"; }
+});
+
+// ---------- cover frame ----------
+const cover = { ms: null, picking: false, stripFor: null };
+const pick = $("#coverPick"), scrub = $("#scrub"), strip = $("#strip");
+function fmtMs(ms) { return fmtDur(ms / 1000); }
+function setCoverChip() { const c = $("#coverChip"); c.hidden = cover.ms === null; c.textContent = cover.ms === null ? "" : `Cover ${fmtMs(cover.ms)}`; }
+async function buildStrip(file, duration) {
+  if (cover.stripFor === file) return;
+  cover.stripFor = file; strip.innerHTML = "";
+  const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
+  await new Promise((r) => { v.onloadedmetadata = r; });
+  const c = document.createElement("canvas"); c.width = 72; c.height = 128; const ctx = c.getContext("2d");
+  const N = 10;
+  for (let i = 0; i < N; i++) {
+    const t = (duration * (i + 0.5)) / N;
+    await new Promise((r) => { v.onseeked = r; v.currentTime = t; });
+    const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight), w = v.videoWidth * s, hh = v.videoHeight * s;
+    ctx.drawImage(v, (c.width - w) / 2, (c.height - hh) / 2, w, hh);
+    const img = document.createElement("img"); img.src = c.toDataURL("image/jpeg", 0.7); img.dataset.ms = Math.round(t * 1000); img.alt = fmtMs(t * 1000);
+    img.addEventListener("click", () => seekCover(Number(img.dataset.ms)));
+    strip.appendChild(img);
+  }
+  URL.revokeObjectURL(v.src);
+}
+function seekCover(ms) {
+  preview.pause(); preview.currentTime = ms / 1000;
+  scrub.value = Math.round((ms / 1000 / (preview.duration || 1)) * 1000);
+  $("#coverTime").textContent = fmtMs(ms);
+  strip.querySelectorAll("img").forEach((im) => im.classList.toggle("sel", Math.abs(Number(im.dataset.ms) - ms) < (preview.duration * 1000) / 20));
+  cover._pending = ms;
+}
+function openPicker() {
+  if (!state.file || cover.picking) return;
+  cover.picking = true; drop.classList.add("picking"); pick.parentElement.classList.add("picking");
+  pick.parentElement.style.setProperty("--pick-top", `${drop.offsetTop + drop.offsetHeight + 12}px`); pick.hidden = false;
+  buildStrip(state.file, preview.duration);
+  seekCover(cover.ms ?? Math.round(preview.currentTime * 1000));
+}
+function closePicker(keep) {
+  cover.picking = false; drop.classList.remove("picking"); pick.parentElement.classList.remove("picking"); pick.hidden = true;
+  if (keep) cover.ms = cover._pending;
+  setCoverChip();
+  if (cover.ms === null) preview.play().catch(() => {}); else { preview.currentTime = cover.ms / 1000; preview.pause(); }
+}
+drop.addEventListener("click", () => { if (state.file && !cover.picking && !slides.open) openPicker(); });
+scrub.addEventListener("input", () => seekCover(Math.round((scrub.value / 1000) * preview.duration * 1000)));
+$("#coverUse").addEventListener("click", () => closePicker(true));
+$("#coverCancel").addEventListener("click", () => closePicker(false));
+// capture the chosen frame as a JPEG for platforms that want an image (YouTube)
+async function captureCover() {
+  if (cover.ms === null) return null;
+  const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(state.file);
+  await new Promise((r) => { v.onloadedmetadata = r; });
+  await new Promise((r) => { v.onseeked = r; v.currentTime = cover.ms / 1000; });
+  const c = document.createElement("canvas"); const s = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+  c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); URL.revokeObjectURL(v.src);
+  return new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+}
+
 // ---------- caption ----------
 const caption = $("#caption");
 caption.value = localStorage.getItem("cp.caption") || "";
@@ -298,6 +416,22 @@ function renderCounts() {
 }
 caption.addEventListener("input", renderCounts); renderCounts();
 
+// ---------- caption writing (optional; shows only when the server has a model configured) ----------
+async function writeCaptionFlow() {
+  const brief = $("#briefText").value.trim();
+  if (!brief) { $("#briefText").focus(); return; }
+  $("#briefGo").disabled = true; $("#briefGo").textContent = "…";
+  try {
+    const r = await fetch("/api/caption", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brief, current: caption.value }) });
+    const data = await r.json(); if (!r.ok) throw new Error(data.error || "Couldn't write a caption");
+    caption.value = data.caption; renderCounts(); $("#brief").hidden = true; caption.focus();
+  } catch (e) { toast(e.message); }
+  $("#briefGo").disabled = false; $("#briefGo").textContent = "Go";
+}
+$("#writeBtn").addEventListener("click", () => { const b = $("#brief"); b.hidden = !b.hidden; if (!b.hidden) $("#briefText").focus(); });
+$("#briefGo").addEventListener("click", writeCaptionFlow);
+$("#briefText").addEventListener("keydown", (e) => { if (e.key === "Enter") writeCaptionFlow(); if (e.key === "Escape") $("#brief").hidden = true; });
+
 // ---------- post ----------
 function updatePostButton() {
   const n = [...state.selected].filter((k) => state.status?.platforms?.[k]?.connected).length;
@@ -309,7 +443,8 @@ $("#post").addEventListener("click", async () => {
   const fd = new FormData();
   fd.append("video", state.file); fd.append("caption", caption.value);
   fd.append("platforms", JSON.stringify(platforms));
-  fd.append("options", JSON.stringify({ ...opts, all: { durationSec: state.durationSec } }));
+  fd.append("options", JSON.stringify({ ...opts, all: { durationSec: state.durationSec, coverMs: cover.ms } }));
+  const coverBlob = await captureCover(); if (coverBlob) fd.append("cover", coverBlob, "cover.jpg");
   state.busy = true; state.open.clear();
   state.results = Object.fromEntries(platforms.map((k) => [k, { state: "running", step: "Uploading" }]));
   renderPlatforms();

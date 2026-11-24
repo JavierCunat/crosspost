@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="300" viewBox="0 0 1100 300">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b5b5bd"/></marker></defs>
+<rect width="1100" height="300" fill="#ffffff"/>
+<text x="32" y="40" font-size="20" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Using Crosspost, start to finish</text>
+<text x="32" y="62" font-size="12" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Five steps. The first three happen once; after that it&#x27;s just step 4 and 5.</text>
+<rect x="32" y="96" width="180" height="150" rx="14" fill="#f6f6f8" stroke="#e3e3e8"/>
+<circle cx="58" cy="124" r="14" fill="#1a1a1a"/>
+<text x="58" y="129" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">1</text>
+<text x="82" y="129" font-size="14" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Install Node</text>
+<text x="48" y="162" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">nodejs.org → download →</text>
+<text x="48" y="179" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">install.</text>
+<text x="48" y="230" font-size="11" font-weight="500" fill="#8a8a92" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Once</text>
+<path d="M216,171 L236,171" stroke="#b5b5bd" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="240" y="96" width="180" height="150" rx="14" fill="#f6f6f8" stroke="#e3e3e8"/>
+<circle cx="266" cy="124" r="14" fill="#1a1a1a"/>
+<text x="266" y="129" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">2</text>
+<text x="290" y="129" font-size="14" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Get the app</text>
+<text x="256" y="162" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Code → Download ZIP on</text>
+<text x="256" y="179" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">GitHub, unzip.</text>
+<text x="256" y="230" font-size="11" font-weight="500" fill="#8a8a92" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Once</text>
+<path d="M424,171 L444,171" stroke="#b5b5bd" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="448" y="96" width="180" height="150" rx="14" fill="#f6f6f8" stroke="#e3e3e8"/>
+<circle cx="474" cy="124" r="14" fill="#1a1a1a"/>
+<text x="474" y="129" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">3</text>
+<text x="498" y="129" font-size="14" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Connect accounts</text>
+<text x="464" y="162" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Double-click Start</text>
+<text x="464" y="179" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Crosspost. Click Connect</text>
+<text x="464" y="196" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">next to each platform.</text>
+<text x="464" y="230" font-size="11" font-weight="500" fill="#8a8a92" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Once</text>
+<path d="M632,171 L652,171" stroke="#b5b5bd" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="656" y="96" width="180" height="150" rx="14" fill="#eaf6ee" stroke="#8fc39f"/>
+<circle cx="682" cy="124" r="14" fill="#1b7f45"/>
+<text x="682" y="129" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">4</text>
+<text x="706" y="129" font-size="14" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Drop + caption</text>
+<text x="672" y="162" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Drag a vertical video in,</text>
+<text x="672" y="179" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">write once.</text>
+<text x="672" y="230" font-size="11" font-weight="500" fill="#1b7f45" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Every post</text>
+<path d="M840,171 L860,171" stroke="#b5b5bd" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="864" y="96" width="180" height="150" rx="14" fill="#eaf6ee" stroke="#8fc39f"/>
+<circle cx="890" cy="124" r="14" fill="#1b7f45"/>
+<text x="890" y="129" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">5</text>
+<text x="914" y="129" font-size="14" font-weight="600" fill="#1a1a1a" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Post</text>
+<text x="880" y="162" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Click Post. Each wire</text>
+<text x="880" y="179" font-size="12" font-weight="400" fill="#3a3a40" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">turns green.</text>
+<text x="880" y="230" font-size="11" font-weight="500" fill="#1b7f45" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Every post</text>
+<text x="32" y="278" font-size="11" font-weight="400" fill="#6b6b72" text-anchor="start" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">Stuck on step 3? That&#x27;s the only fiddly one. The README walks through each platform, or let Claude in Chrome do it for you (see the top of the README).</text>
+</svg>

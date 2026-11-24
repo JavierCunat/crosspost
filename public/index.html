@@ -66,10 +66,44 @@
   .overlay .cap-title { font-weight: 600; font-size: 13px; line-height: 1.35; }
   .overlay .cap-body { font-size: 12px; line-height: 1.4; opacity: .9; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
+  .coverchip { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 999px; backdrop-filter: blur(6px); pointer-events: none; }
+  .drop.has { cursor: pointer; }
+  .drop.has.picking { cursor: default; }
+  .composer { position: relative; }
+  .composer.picking .caption-card { visibility: hidden; }
+  .coverpick { position: absolute; left: 0; right: 0; top: var(--pick-top, 0); z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.8); border-radius: 16px; padding: 10px 12px 10px; box-shadow: 0 14px 40px rgba(20,60,80,.16); display: grid; gap: 8px; }
+  .coverpick[hidden] { display: none; }
+  .strip { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .strip img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 4px; cursor: pointer; opacity: .85; transition: opacity .1s, outline .1s; outline: 2px solid transparent; outline-offset: -2px; }
+  .strip img:hover, .strip img.sel { opacity: 1; outline-color: var(--ink); }
+  #scrub { width: 100%; accent-color: var(--ink); margin: 0; }
+  .coverrow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--grey); }
+  .coverrow .spacer { flex: 1; }
+  .coverrow .ghost { border: 1px solid var(--hair); background: #fff; border-radius: 9px; padding: 6px 10px; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .coverrow .solid { border: 0; background: var(--ink); color: #fff; border-radius: 9px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .composer.slides .caption-card { visibility: hidden; }
+  .slidegrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .slidegrid .sl { position: relative; aspect-ratio: 9 / 16; border-radius: 5px; overflow: hidden; cursor: grab; background: #ddd; }
+  .slidegrid .sl img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .slidegrid .sl i { position: absolute; left: 4px; top: 4px; font: 600 10px/1 inherit; background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; padding: 3px 5px; font-style: normal; }
+  .slidegrid .sl.over { outline: 2px solid var(--ink); }
+  .coverrow label { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+  .coverrow input[type=number] { width: 52px; border: 1px solid var(--hair); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 12px; }
+  .coverrow select { border: 1px solid var(--hair); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 12px; background: #fff; color: var(--ink); }
+  .coverrow .bad { color: #c0392b; }
+  .coverrow .solid[disabled] { opacity: .5; cursor: default; }
   .caption-card { background: rgba(255,255,255,.78); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.8); border-radius: 16px; padding: 12px 14px 10px; box-shadow: 0 10px 30px rgba(20,60,80,.08); }
   .caption-card textarea { display: block; width: 100%; resize: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; min-height: 66px; max-height: 120px; overflow: auto; outline: none; }
   .caption-card textarea::placeholder { color: var(--faint); }
-  .counts { font-size: 11px; color: var(--faint); text-align: right; margin-top: 2px; }
+  .capbar { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; min-height: 18px; }
+  .counts { font-size: 11px; color: var(--faint); text-align: right; margin-left: auto; }
+  .write { border: 0; background: var(--field); color: var(--ink); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .write:hover { background: #e9e9ee; }
+  .write[disabled] { opacity: .5; cursor: default; }
+  .brief { display: flex; gap: 6px; margin-top: 8px; }
+  .brief input { flex: 1; min-width: 0; border: 1px solid var(--hair); border-radius: 9px; padding: 7px 10px; font: inherit; font-size: 13px; background: #fff; color: var(--ink); outline: none; }
+  .brief input:focus { border-color: var(--ink); }
+  .brief button { border: 0; background: var(--ink); color: #fff; border-radius: 9px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
   .counts.over { color: var(--red); }
 
   .stage-foot { padding: 12px 28px 22px; display: flex; align-items: center; gap: 18px; min-height: 76px; }
@@ -203,18 +237,40 @@
     <div class="stage-body">
       <div class="composer">
         <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose a video">
-          <input type="file" id="file" accept="video/mp4,video/quicktime,video/*" />
+          <input type="file" id="file" accept="video/mp4,video/quicktime,video/*,image/png,image/jpeg,image/webp" multiple />
           <div class="empty">
             <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
             <b>Drop your video here</b>
-            <span>or click to browse</span>
+            <span>or a few images to make one</span>
           </div>
           <video id="preview" muted loop playsinline></video>
           <div class="overlay" id="overlay"><div class="cap"><div class="cap-title" id="capTitle"></div><div class="cap-body" id="capBody"></div></div></div>
+          <div class="coverchip" id="coverChip" hidden></div>
+        </div>
+        <div class="coverpick" id="coverPick" hidden>
+          <div class="strip" id="strip"></div>
+          <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Cover frame" />
+          <div class="coverrow"><span id="coverTime">0:00</span><span class="spacer"></span><button class="ghost" id="coverCancel" type="button">Cancel</button><button class="solid" id="coverUse" type="button">Use as cover</button></div>
+        </div>
+        <div class="coverpick slides" id="slidesPanel" hidden>
+          <div class="slidegrid" id="slideGrid"></div>
+          <div class="coverrow">
+            <label>Seconds <input id="slideSec" type="number" min="1" max="10" step="0.5" value="3" /></label>
+            <select id="slideFx" aria-label="Transition"><option value="slide">Slide</option><option value="fade">Fade</option><option value="cut">Cut</option></select>
+            <span class="spacer"></span><span id="slideInfo"></span>
+          </div>
+          <div class="coverrow"><span id="slideErr" class="bad"></span><span class="spacer"></span><button class="ghost" id="slideCancel" type="button">Cancel</button><button class="solid" id="slideMake" type="button">Make video</button></div>
         </div>
         <div class="caption-card">
           <textarea id="caption" placeholder="Write your caption. The first line becomes the YouTube title." aria-label="Caption"></textarea>
-          <div class="counts" id="counts"></div>
+          <div class="capbar">
+            <button class="write" id="writeBtn" type="button" hidden>Write for me</button>
+            <div class="counts" id="counts"></div>
+          </div>
+          <div class="brief" id="brief" hidden>
+            <input id="briefText" type="text" placeholder="What's the video about? One sentence." />
+            <button id="briefGo" type="button">Go</button>
+          </div>
         </div>
       </div>
     </div>
