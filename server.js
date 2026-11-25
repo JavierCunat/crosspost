@@ -19,6 +19,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(__dirname, ".env"));
 
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "127.0.0.1"; // set HOST=0.0.0.0 to reach the app from your phone on the same Wi-Fi
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, "");
 const UPLOAD_DIR = path.join(__dirname, "uploads");
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -117,7 +118,8 @@ async function handle(req, res) {
     let platforms = [], options = {};
     try { platforms = JSON.parse(form.fields.platforms || "[]"); } catch {}
     try { options = JSON.parse(form.fields.options || "{}"); } catch {}
-    if (coverFile?.size) { options.all = { ...(options.all || {}), coverPath: coverFile.path }; }
+    // coverPath is set only from the uploaded cover file, never from the client's options
+    options.all = { ...(options.all || {}), coverPath: coverFile?.size ? coverFile.path : undefined };
     if (!platforms.length) { fs.unlink(file.path, () => {}); return json(res, 400, { error: "No platforms selected" }); }
 
     const id = crypto.randomUUID();
@@ -145,7 +147,7 @@ async function handle(req, res) {
 
 http.createServer((req, res) => {
   handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) json(res, 500, { error: e.message }); });
-}).listen(PORT, () => {
-  const lan = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === "IPv4" && !i.internal)?.address;
+}).listen(PORT, HOST, () => {
+  const lan = HOST === "0.0.0.0" ? Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === "IPv4" && !i.internal)?.address : null;
   console.log(`\n  Crosspost running at ${BASE_URL}${lan ? `\n  On your phone (same Wi-Fi): http://${lan}:${PORT}` : ""}\n`);
 });
