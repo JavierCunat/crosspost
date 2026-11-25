@@ -56,6 +56,12 @@
   .drop .empty { display: grid; justify-items: center; gap: 10px; color: var(--ink); padding: 24px; }
   .drop .empty svg { width: 34px; height: 34px; stroke: var(--ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .drop .empty b { font-weight: 600; font-size: 15px; }
+  .ttlink { display: flex; gap: 6px; margin-top: 10px; width: 100%; max-width: 250px; }
+  .ttlink input { flex: 1; min-width: 0; border: 1px solid var(--hair); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 12px; background: #fff; }
+  .ttlink button { border: 0; background: var(--ink); color: #fff; border-radius: 10px; padding: 7px 11px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .ttlink button[disabled] { opacity: .5; }
+  .ttmsg { font-size: 11.5px; color: var(--grey); min-height: 14px; }
+  .ttmsg.bad { color: #c0392b; }
   .drop .empty span { font-size: 13px; color: var(--grey); }
   .drop.has .empty { display: none; }
   input[type=file] { display: none; }
@@ -184,14 +190,6 @@
   .drawer .note.warn { color: var(--red); }
   .drawer .disc { color: var(--grey); font-size: 12px; line-height: 1.45; padding: 8px 10px; background: var(--field); border-radius: 8px; }
 
-  .recent label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 10px; color: var(--grey); }
-  .recent-list { display: grid; gap: 8px; }
-  .rc { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: baseline; font-size: 13px; }
-  .rc .t { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rc .w { color: var(--faint); font-size: 12px; }
-  .rc .links { display: flex; gap: 8px; }
-  .rc .links a { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; }
-  .rc .links a img { width: 10px; height: 10px; filter: invert(1); }
 
   /* ---------- wires ---------- */
   #wires { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; overflow: visible; }
@@ -242,6 +240,8 @@
             <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
             <b>Drop your video here</b>
             <span>or a few images to make one</span>
+            <form class="ttlink" id="ttForm"><input id="ttUrl" type="url" placeholder="TikTok photo post link" /><button type="submit" id="ttGo">Make</button></form>
+            <div class="ttmsg" id="ttMsg"></div>
           </div>
           <video id="preview" muted loop playsinline></video>
           <div class="overlay" id="overlay"><div class="cap"><div class="cap-title" id="capTitle"></div><div class="cap-body" id="capBody"></div></div></div>
@@ -289,10 +289,6 @@
   <section class="panel">
     <div class="rows" id="platforms"></div>
     <div class="actions"><button id="post" type="button" disabled>Post</button></div>
-    <div class="recent" id="recentBlock" hidden>
-      <label>Recent</label>
-      <div class="recent-list" id="recent"></div>
-    </div>
   </section>
 </div>
 <svg id="wires" aria-hidden="true"></svg>

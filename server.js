@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import os from "node:os";
 
 import { loadEnv, json, serveStatic, parseMultipart } from "./lib/http.js";
 import { AUTH, status } from "./lib/platforms.js";
@@ -12,7 +13,7 @@ import { crosspost } from "./lib/crosspost.js";
 import { discoverMetaIds } from "./lib/meta.js";
 import { tiktokCreatorInfo } from "./lib/tiktok.js";
 import { captionConfigured, writeCaption } from "./lib/caption.js";
-import { ffmpegAvailable, makeSlideshow } from "./lib/slides.js";
+import { ffmpegAvailable, makeSlideshow, tiktokPhotoPost, downloadImages } from "./lib/slides.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(__dirname, ".env"));
@@ -83,6 +84,23 @@ async function handle(req, res) {
       return json(res, 200, { id, url: `/api/slides/${id}.mp4`, durationSec: r.durationSec });
     } catch (e) { cleanup(); return json(res, 500, { error: e.message }); }
   }
+  // from a TikTok photo post link: { url, seconds, transition }
+  if (req.method === "POST" && p === "/api/slides/tiktok") {
+    if (!ffmpegAvailable()) return json(res, 400, { error: "ffmpeg is not installed. On a Mac: brew install ffmpeg, then restart Crosspost." });
+    let body = ""; for await (const chunk of req) body += chunk;
+    let images = [];
+    try {
+      const { url, seconds, transition } = JSON.parse(body || "{}");
+      const post = await tiktokPhotoPost(url);
+      images = await downloadImages(post.images, UPLOAD_DIR);
+      const id = crypto.randomUUID(), outPath = path.join(UPLOAD_DIR, `slides-${id}.mp4`);
+      const r = await makeSlideshow({ images, seconds: Number(seconds) || 3, transition: transition || "slide", outPath });
+      slideshows.set(id, r);
+      setTimeout(() => { slideshows.delete(id); fs.unlink(outPath, () => {}); }, 60 * 60 * 1000);
+      return json(res, 200, { id, url: `/api/slides/${id}.mp4`, durationSec: r.durationSec, count: images.length, caption: post.caption, title: post.title, music: post.music });
+    } catch (e) { return json(res, 400, { error: e.message }); }
+    finally { images.forEach((f) => fs.unlink(f, () => {})); }
+  }
   if (req.method === "GET" && p.startsWith("/api/slides/")) {
     const s = slideshows.get(p.slice("/api/slides/".length).replace(/\.mp4$/, ""));
     if (!s || !fs.existsSync(s.path)) return json(res, 404, { error: "Unknown slideshow" });
@@ -127,4 +145,7 @@ async function handle(req, res) {
 
 http.createServer((req, res) => {
   handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) json(res, 500, { error: e.message }); });
-}).listen(PORT, () => console.log(`\n  Crosspost running at ${BASE_URL}\n`));
+}).listen(PORT, () => {
+  const lan = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === "IPv4" && !i.internal)?.address;
+  console.log(`\n  Crosspost running at ${BASE_URL}${lan ? `\n  On your phone (same Wi-Fi): http://${lan}:${PORT}` : ""}\n`);
+});

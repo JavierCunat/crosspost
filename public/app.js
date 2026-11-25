@@ -23,7 +23,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.ad
 
 // ---------- options ----------
 const OPT_DEFAULTS = {
-  instagram: { shareToFeed: true, comments: true },
+  instagram: { shareToFeed: true, comments: true, trial: "off" },
   tiktok:    { mode: "inbox", privacy: "", comments: true, duet: true, stitch: true, yourBrand: false, brandedContent: false, aiGenerated: false },
   youtube:   { privacy: "private", notifySubscribers: false, madeForKids: false, aiGenerated: false },
 };
@@ -36,10 +36,11 @@ const sw = (plat, key, label, sub = "") => `<label class="opt"><span class="l">$
 const sel = (plat, key, label, choices, sub = "") => `<label class="opt"><span class="l">${label}${sub ? `<small>${sub}</small>` : ""}</span><select data-opt="${plat}.${key}">${choices.map(([v, t]) => `<option value="${v}" ${opts[plat][key] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
 
 function drawerHtml(k, st) {
-  if (k === "instagram") return `
-    ${sw("instagram", "shareToFeed", "Show on profile grid", "Off: Reels tab only")}
+  if (k === "instagram") { const trial = opts.instagram.trial !== "off"; return `
+    ${sel("instagram", "trial", "Trial reel", [["off", "No, post normally"], ["manual", "Yes, I'll share it later"], ["auto", "Yes, share if it does well"]], trial ? "Shown to non-followers first" : "")}
+    ${trial ? "" : sw("instagram", "shareToFeed", "Show on profile grid", "Off: Reels tab only")}
     ${sw("instagram", "comments", "Allow comments")}
-    <div class="note">Remix and share settings follow your account.</div>`;
+    <div class="note">Remix and share settings follow your account.</div>`; }
   if (k === "facebook") return `<div class="note">Posts to your Page. No per-post options.</div>`;
   if (k === "tiktok") {
     const tt = opts.tiktok, direct = tt.mode === "direct";
@@ -176,13 +177,13 @@ function toggleAll() {
   const anyOn = usable.some((k) => state.selected.has(k));
   if (anyOn) usable.forEach((k) => state.selected.delete(k)); else usable.forEach((k) => state.selected.add(k));
   localStorage.setItem("cp.selected", JSON.stringify([...state.selected]));
-  renderPlatforms();
+  renderPlatforms(); renderCounts();
 }
 function togglePlatform(k) {
   if (state.busy) return;
   state.selected.has(k) ? state.selected.delete(k) : state.selected.add(k);
   localStorage.setItem("cp.selected", JSON.stringify([...state.selected]));
-  renderPlatforms();
+  renderPlatforms(); renderCounts();
 }
 
 // ---------- wires: curves from the phone to each platform; click a wire to toggle ----------
@@ -213,7 +214,7 @@ function drawWires() {
 function badgeText(k, st, r) {
   if (!st.connected) return st.configured ? "Connect" : "Not set up";
   if (r) return r.state === "done" ? "Done" : r.state === "error" ? "Failed" : (r.step || "").replace(/ (on|to) .*$/, "");
-  if (k === "instagram") return opts.instagram.shareToFeed ? "Reel + grid" : "Reel";
+  if (k === "instagram") return opts.instagram.trial !== "off" ? "Trial reel" : opts.instagram.shareToFeed ? "Reel + grid" : "Reel";
   if (k === "facebook") return "Page";
   if (k === "tiktok") return opts.tiktok.mode === "direct" ? `Direct · ${({PUBLIC_TO_EVERYONE:"Everyone",MUTUAL_FOLLOW_FRIENDS:"Friends",FOLLOWER_OF_CREATOR:"Followers",SELF_ONLY:"Only me"})[opts.tiktok.privacy] || "Only me"}` : "Inbox draft";
   if (k === "youtube") return opts.youtube.privacy[0].toUpperCase() + opts.youtube.privacy.slice(1);
@@ -246,7 +247,7 @@ new ResizeObserver(() => requestAnimationFrame(drawWires)).observe(document.body
 
 // ---------- file ----------
 const drop = $("#drop"), fileInput = $("#file"), preview = $("#preview");
-drop.addEventListener("click", () => { if (!state.file) fileInput.click(); });
+drop.addEventListener("click", (e) => { if (e.target.closest(".ttlink")) return; if (!state.file) fileInput.click(); });
 drop.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !state.file) { e.preventDefault(); fileInput.click(); } });
 ["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
 ["dragleave", "drop"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "drop" || e.relatedTarget === null) drop.classList.remove("drag"); }));
@@ -272,6 +273,7 @@ function setFile(f) {
     if (w > h) warns.push("Landscape — Reels and Shorts expect vertical");
     if (d > 180) warns.push("Over 3 minutes — YouTube won't treat it as a Short");
     if (d > 90) warns.push("Over 90 seconds — Instagram may reject it");
+    if (state.note) { warns.push(state.note); state.note = ""; }
     $("#fileName").textContent = f.name;
     $("#fileMeta").textContent = `${fmtDur(d)} · ${w}×${h} · ${(f.size / 1048576).toFixed(1)} MB`;
     $("#fileWarn").textContent = warns.join(". "); $("#fileWarn").hidden = !warns.length;
@@ -339,6 +341,26 @@ $("#slideMake").addEventListener("click", async () => {
   finally { btn.disabled = false; btn.textContent = "Make video"; }
 });
 
+// from a TikTok photo post link
+$("#ttForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); e.stopPropagation();
+  const url = $("#ttUrl").value.trim(); if (!url) return;
+  if (state.status && state.status.ffmpeg === false) { setTtMsg("Needs ffmpeg: brew install ffmpeg, then restart Crosspost", true); return; }
+  const btn = $("#ttGo"); btn.disabled = true; setTtMsg("Fetching slides and rendering…");
+  try {
+    const r = await fetch("/api/slides/tiktok", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, seconds: 3, transition: "slide" }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText);
+    const blob = await (await fetch(j.url)).blob();
+    const capEl = $("#caption");
+    if (j.caption && !capEl.value.trim()) { capEl.value = j.caption; capEl.dispatchEvent(new Event("input")); }
+    setTtMsg(""); $("#ttUrl").value = "";
+    state.note = j.music ? `Silent video. The TikTok used "${j.music}"; add music in the Instagram app if you want it` : "";
+    setFile(new File([blob], `tiktok-${j.id || "slides"}.mp4`, { type: "video/mp4" }));
+  } catch (err) { setTtMsg(err.message, true); }
+  finally { btn.disabled = false; }
+});
+function setTtMsg(t, bad = false) { const m = $("#ttMsg"); m.textContent = t; m.classList.toggle("bad", bad); }
+
 // ---------- cover frame ----------
 const cover = { ms: null, picking: false, stripFor: null };
 const pick = $("#coverPick"), scrub = $("#scrub"), strip = $("#strip");
@@ -404,7 +426,7 @@ caption.value = localStorage.getItem("cp.caption") || "";
 function renderCounts() {
   const n = caption.value.length; localStorage.setItem("cp.caption", caption.value);
   const over = PLATFORMS.filter((p) => n > p.limit && state.selected.has(p.key)).map((p) => p.name.split(" ")[0]);
-  const title = (caption.value.split("\n").find((l) => l.trim()) || "").length;
+  const title = state.selected.has("youtube") ? (caption.value.split("\n").find((l) => l.trim()) || "").length : 0;
   let msg = `${n.toLocaleString()}`;
   if (title > 100) msg += ` · YouTube title cut at 100`;
   if (over.length) msg += ` · too long for ${over.join(", ")}`;
@@ -460,25 +482,11 @@ async function pollJob(id) {
   state.results = job.results; renderPlatforms();
   if (!job.finishedAt) return setTimeout(() => pollJob(id), 2000);
   state.busy = false; updatePostButton();
-  saveRecent(job);
   const bad = Object.values(job.results).filter((r) => r.state === "error").length;
   toast(bad ? `Finished with ${bad} problem${bad > 1 ? "s" : ""}` : "Posted");
 }
 
-// ---------- recent ----------
-function saveRecent(job) {
-  let list = []; try { list = JSON.parse(localStorage.getItem("cp.recent") || "[]"); } catch {}
-  list.unshift({ t: Date.now(), title: (job.caption || "").split("\n").find((l) => l.trim()) || job.file || "Untitled", links: Object.fromEntries(Object.entries(job.results).filter(([, r]) => r.state === "done" && r.url).map(([k, r]) => [k, r.url])) });
-  localStorage.setItem("cp.recent", JSON.stringify(list.slice(0, 8)));
-  renderRecent();
-}
-function renderRecent() {
-  let list = []; try { list = JSON.parse(localStorage.getItem("cp.recent") || "[]"); } catch {}
-  $("#recentBlock").hidden = !list.length;
-  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
-  $("#recent").innerHTML = list.map((e) => `<div class="rc"><span class="t">${e.title.replace(/</g, "&lt;")} <span class="w">${ago(e.t)}</span></span><span class="links">${Object.entries(e.links).map(([k, u]) => `<a class="pf pf-${k}" href="${u}" target="_blank" rel="noopener" title="${k}"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/${k}.svg" alt=""></a>`).join("")}</span></div>`).join("");
-}
-renderRecent();
+localStorage.removeItem("cp.recent");
 
 // ---------- background ----------
 const water = mountWater($("#water"), localStorage.getItem("cp.theme") || "ocean");

@@ -43,7 +43,7 @@ TikTok and YouTube land as draft/private because both platforms force that until
 
 **Web app.** Drop a video on the left, write the caption under it (the first line becomes the YouTube title; the caption also previews on the video). On the right, each platform has a wire running from the video to it: click a wire to skip that platform, click the dot where the wires meet to clear or select all, click a row to open its options, drag rows to reorder. Click the video itself to pick a **cover frame** from a filmstrip or scrubber. Press **Post**. Wires turn green as each platform finishes, with a link to the result. Pick a background from the button top-left if the water isn't your thing.
 
-**Slides to video.** Drop several images (PNG/JPEG/WebP) instead of a video and Crosspost turns them into a 1080×1920 MP4: drag to reorder, pick seconds per slide and a slide/fade/cut transition, press **Make video**, and the result loads as your video. Handy for reposting TikTok photo slides as Reels. Needs ffmpeg (`brew install ffmpeg` on a Mac).
+**Slides to video.** Drop several images (PNG/JPEG/WebP) instead of a video and Crosspost turns them into a 1080×1920 MP4: drag to reorder, pick seconds per slide and a slide/fade/cut transition, press **Make video**, and the result loads as your video. Or paste the link of one of your TikTok photo posts into the box and Crosspost pulls the slides and the caption itself and renders the video (this reads TikTok's public post page, not an official API, so it can break if TikTok changes the page; the video is silent, add music in the Instagram app). Handy for reposting TikTok photo slides as trial Reels. Works from your phone too: the server prints a same-Wi-Fi address like `http://192.168.1.20:3000` at startup, so you can open Crosspost on your phone, pick the slides from your camera roll and post without moving files to the computer. Needs ffmpeg (`brew install ffmpeg` on a Mac).
 
 **Terminal.** Same engine, scriptable:
 
@@ -66,7 +66,7 @@ CAPTION_MODEL=                      # override the model for either
 
 The Options panel (click a platform row) shows only switches the APIs honor:
 
-- **Instagram** — show on profile grid, allow comments. Remix/share follow your account settings. `@mentions` in the caption are real mentions.
+- **Instagram** — post as a **trial reel** (shown to non-followers first; graduate it yourself or let Instagram share it if it performs), show on profile grid, allow comments. Trial reels use Instagram's URL upload, so the app opens a temporary Cloudflare quick tunnel for the one file (needs `brew install cloudflared`; no account required). Remix/share follow your account settings. `@mentions` in the caption are real mentions.
 - **Facebook** — no per-post options; `@` is plain text.
 - **TikTok** — *Draft to inbox* (default) or *Post directly*: who can view (options from TikTok's `creator_info`), comments, Duet, Stitch, brand disclosures, AI flag. `@mentions` and `#hashtags` work in direct mode. Direct posts stay "Only me" until the app passes TikTok's audit.
 - **YouTube** — visibility, notify subscribers, altered/synthetic disclosure, made-for-kids. Caption hashtags become tags; `@handle` becomes a link.
