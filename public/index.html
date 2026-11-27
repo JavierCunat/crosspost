@@ -133,7 +133,10 @@
   #post.themed { box-shadow: 0 8px 24px rgba(0,0,0,.18); text-shadow: 0 1px 2px rgba(0,0,0,.25); }
 
   /* ---------- panel ---------- */
-  .panel { padding: 56px 56px; display: flex; flex-direction: column; justify-content: center; gap: 36px; }
+  .panel { position: relative; padding: 56px 56px; display: flex; flex-direction: column; justify-content: center; gap: 36px; }
+  .credit { position: absolute; right: 22px; bottom: 16px; font-size: 11.5px; color: var(--faint); }
+  .credit a { color: inherit; text-decoration: none; }
+  .credit a:hover { color: var(--ink); }
   .actions { display: flex; justify-content: flex-end; }
   .rows { display: flex; flex-direction: column; }
   .row { border-top: 1px solid var(--hair); position: relative; }
@@ -293,6 +296,7 @@
   <section class="panel">
     <div class="rows" id="platforms"></div>
     <div class="actions"><button id="post" type="button" disabled>Post</button></div>
+    <div class="credit">Made by <a href="https://javiercunat.com" target="_blank" rel="noopener">Javier Cunat</a></div>
   </section>
 </div>
 <svg id="wires" aria-hidden="true"></svg>
