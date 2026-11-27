@@ -18,6 +18,13 @@ console.log(`\n${C.bold}Crosspost setup${C.reset}\n`);
 const major = Number(process.versions.node.split(".")[0]);
 if (major >= 18) ok(`Node ${process.versions.node}`); else { bad(`Node ${process.versions.node} — need 18 or newer (nodejs.org)`); process.exit(1); }
 
+// 1b. helper tools (each unlocks a feature; none are required to post a video)
+import { spawnSync } from "node:child_process";
+const has = (bin) => spawnSync(bin, [bin === "ffmpeg" ? "-version" : "--version"], { stdio: "ignore" }).status === 0;
+for (const [bin, why] of [["ffmpeg", "images → video (Slides, TikTok photo posts)"], ["cloudflared", "TikTok sign-in and Instagram trial reels"], ["yt-dlp", "optional: TikTok sound fallback"]]) {
+  has(bin) ? ok(`${bin} — ${why}`) : todo(`${bin} not installed — ${why}.  brew install ${bin}  (or: brew bundle)`);
+}
+
 // 2. .env
 const envPath = path.join(__dirname, ".env");
 if (!fs.existsSync(envPath)) { fs.copyFileSync(path.join(__dirname, ".env.example"), envPath); ok("Created .env from .env.example"); } else ok(".env exists");

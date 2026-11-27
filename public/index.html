@@ -88,15 +88,21 @@
   .coverrow .ghost { border: 1px solid var(--hair); background: #fff; border-radius: 9px; padding: 6px 10px; font-size: 12px; cursor: pointer; color: var(--ink); }
   .coverrow .solid { border: 0; background: var(--ink); color: #fff; border-radius: 9px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .composer.slides .caption-card { visibility: hidden; }
-  .slidegrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-  .slidegrid .sl { position: relative; aspect-ratio: 9 / 16; border-radius: 5px; overflow: hidden; cursor: grab; background: #ddd; }
-  .slidegrid .sl img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .slidegrid { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; }
+  .coverpick { box-sizing: border-box; max-width: 100%; overflow: auto; max-height: calc(100vh - var(--pick-top, 0px) - 24px); }
+  .coverpick > * { min-width: 0; max-width: 100%; }
+  .slidegrid .sl { width: 48px; flex: 0 0 48px; position: relative; aspect-ratio: 9 / 16; border-radius: 5px; overflow: hidden; cursor: grab; background: #ddd; }
+  .slidegrid .sl img { width: 100%; max-width: 100%; height: 100%; object-fit: cover; display: block; }
   .slidegrid .sl i { position: absolute; left: 4px; top: 4px; font: 600 10px/1 inherit; background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; padding: 3px 5px; font-style: normal; }
   .slidegrid .sl.over { outline: 2px solid var(--ink); }
   .coverrow label { display: flex; align-items: center; gap: 6px; color: var(--ink); }
   .coverrow input[type=number] { width: 52px; border: 1px solid var(--hair); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 12px; }
   .coverrow select { border: 1px solid var(--hair); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 12px; background: #fff; color: var(--ink); }
   .coverrow .bad { color: #c0392b; }
+  .soundrow .lbl { color: var(--ink); }
+  .soundrow #soundInfo { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .soundrow .ghost[hidden] { display: none; }
+  .soundrow #soundInfo.warn { color: #b7791f; }
   .coverrow .solid[disabled] { opacity: .5; cursor: default; }
   .caption-card { background: rgba(255,255,255,.78); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.8); border-radius: 16px; padding: 12px 14px 10px; box-shadow: 0 10px 30px rgba(20,60,80,.08); }
   .caption-card textarea { display: block; width: 100%; resize: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; min-height: 66px; max-height: 120px; overflow: auto; outline: none; }
@@ -261,6 +267,13 @@
         </div>
         <div class="coverpick slides" id="slidesPanel" hidden>
           <div class="slidegrid" id="slideGrid"></div>
+          <div class="coverrow soundrow">
+            <span class="lbl">Sound</span>
+            <select id="soundSel" aria-label="Sound"><option value="none">None</option><option value="file">Audio file</option></select>
+            <button class="ghost" id="audioPick" type="button" hidden>Choose…</button>
+            <input id="audioIn" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden />
+            <span id="soundInfo" title=""></span>
+          </div>
           <div class="coverrow">
             <label>Seconds <input id="slideSec" type="number" min="1" max="10" step="0.5" value="3" /></label>
             <select id="slideFx" aria-label="Transition"><option value="slide">Slide</option><option value="fade">Fade</option><option value="cut">Cut</option></select>

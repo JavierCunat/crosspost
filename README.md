@@ -22,9 +22,21 @@ If you'd rather do it by hand, every click is written out under **Platform setup
 
 ```
 git clone https://github.com/JavierCunat/crosspost.git && cd crosspost
-npm run setup        # checks Node ≥ 18, creates .env, tells you what each platform still needs
+brew bundle          # macOS: installs the tools below (or install just Node and add the rest when you need them)
+npm run setup        # checks Node ≥ 18 and the tools, creates .env, tells you what each platform still needs
 npm start            # http://localhost:3000 — click Connect next to each platform
 ```
+
+### What gets installed and why
+
+| Tool | Needed for | Install |
+|---|---|---|
+| **Node 18+** | Runs the app. The only hard requirement; the app itself has zero npm dependencies. | [nodejs.org](https://nodejs.org) or `brew install node` |
+| **ffmpeg** | Turning images into a vertical video: the Slides panel and TikTok photo-post links. Without it those features show a message and plain video posting still works. | `brew install ffmpeg` |
+| **cloudflared** | A temporary HTTPS link to your computer. Used twice: TikTok's one-time sign-in (its redirect can't be localhost) and Instagram **trial reels**, where Instagram insists on fetching the video from a URL. No Cloudflare account needed. | `brew install cloudflared` |
+| **yt-dlp** | Optional. Fetches a TikTok post's sound if TikTok's page won't hand the audio over directly. | `brew install yt-dlp` |
+
+`brew bundle` reads the [`Brewfile`](Brewfile) in the repo and installs all four. On Windows or Linux install the same tools with your package manager; the app only needs them on your `PATH`.
 
 Or double-click **Start Crosspost.command** (macOS) to start the app and open it in your browser.
 
@@ -43,7 +55,7 @@ TikTok and YouTube land as draft/private because both platforms force that until
 
 **Web app.** Drop a video on the left, write the caption under it (the first line becomes the YouTube title; the caption also previews on the video). On the right, each platform has a wire running from the video to it: click a wire to skip that platform, click the dot where the wires meet to clear or select all, click a row to open its options, drag rows to reorder. Click the video itself to pick a **cover frame** from a filmstrip or scrubber. Press **Post**. Wires turn green as each platform finishes, with a link to the result. Pick a background from the button top-left if the water isn't your thing.
 
-**Slides to video.** Drop several images (PNG/JPEG/WebP) instead of a video and Crosspost turns them into a 1080×1920 MP4: drag to reorder, pick seconds per slide and a slide/fade/cut transition, press **Make video**, and the result loads as your video. Or paste the link of one of your TikTok photo posts into the box and Crosspost pulls the slides and the caption itself and renders the video (this uses the endpoint TikTok's embed player uses, not an official API, so it can break if TikTok changes it; the video is silent, add music in the Instagram app). Handy for reposting TikTok photo slides as trial Reels. Works from your phone too: start with `HOST=0.0.0.0 npm start` and the server prints a same-Wi-Fi address like `http://192.168.1.20:3000`, so you can open Crosspost on your phone, pick the slides from your camera roll and post without moving files to the computer. (By default the app only listens on your own computer; anyone who can reach it can post to your accounts, so only open it up on a network you trust.) Needs ffmpeg (`brew install ffmpeg` on a Mac).
+**Slides to video.** Drop several images (PNG/JPEG/WebP) instead of a video and Crosspost turns them into a 1080×1920 MP4: drag to reorder, pick seconds per slide and a slide/fade/cut transition, press **Make video**, and the result loads as your video. Or paste the link of one of your TikTok photo posts into the box and Crosspost pulls the slides and the caption itself and renders the video (this uses the endpoint TikTok's embed player uses, not an official API, so it can break if TikTok changes it). **Sound:** pick the TikTok's own sound, an audio file of yours, or none; the audio is baked into the video, looped or cut to length with a fade. Instagram's API has no music library, so a baked-in track shows as your original audio, and a licensed song may get muted by Instagram's rights check (the panel warns when the sound isn't marked original). Handy for reposting TikTok photo slides as trial Reels. Works from your phone too: start with `HOST=0.0.0.0 npm start` and the server prints a same-Wi-Fi address like `http://192.168.1.20:3000`, so you can open Crosspost on your phone, pick the slides from your camera roll and post without moving files to the computer. (By default the app only listens on your own computer; anyone who can reach it can post to your accounts, so only open it up on a network you trust.) 
 
 **Terminal.** Same engine, scriptable:
 
@@ -153,4 +165,5 @@ lib/http.js         .env loader, static files, streaming multipart parser
 lib/util.js         token store, helpers
 public/             index.html, app.js, water.js (backgrounds), icon.png
 docs/               how-to-use.svg, architecture.svg, architecture.drawio
+Brewfile            brew bundle: node, ffmpeg, cloudflared, yt-dlp
 ```

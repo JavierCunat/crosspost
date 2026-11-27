@@ -290,21 +290,59 @@ function renderQuality(f, w, h, d) {
 }
 
 // ---------- slides -> video ----------
-const slides = { imgs: [], open: false };
-const slidesPanel = $("#slidesPanel"), slideGrid = $("#slideGrid");
+// slides.items: [{ file }] for dropped images or [{ url, idx }] for a TikTok post
+const slides = { items: [], open: false, tiktok: null, audioFile: null };
+const slidesPanel = $("#slidesPanel"), slideGrid = $("#slideGrid"), soundSel = $("#soundSel"), audioIn = $("#audioIn");
+function needFfmpeg() {
+  if (state.status && state.status.ffmpeg === false) { alert("Making a video from images needs ffmpeg.\n\nIn Terminal: brew install ffmpeg\nthen restart Crosspost."); return true; }
+  return false;
+}
 function openSlides(imgs) {
-  if (state.status && state.status.ffmpeg === false) { alert("Making a video from images needs ffmpeg.\n\nIn Terminal: brew install ffmpeg\nthen restart Crosspost."); return; }
-  slides.imgs = imgs.slice(0, 30); slides.open = true;
+  if (needFfmpeg()) return;
+  slides.items = imgs.slice(0, 30).map((file) => ({ file })); slides.tiktok = null;
+  showSlides();
+}
+function openTikTokSlides(post, url) {
+  if (needFfmpeg()) return;
+  slides.items = post.images.map((u, idx) => ({ url: u, idx })); slides.tiktok = { url, post };
+  showSlides();
+}
+function showSlides() {
+  slides.open = true; slides.audioFile = null;
   slidesPanel.parentElement.classList.add("slides");
   slidesPanel.style.setProperty("--pick-top", `${drop.offsetTop + drop.offsetHeight + 12}px`);
-  slidesPanel.hidden = false; $("#slideErr").textContent = ""; renderSlides();
+  slidesPanel.hidden = false; $("#slideErr").textContent = "";
+  renderSoundOptions(); renderSlides();
 }
-function closeSlides() { slides.open = false; slidesPanel.hidden = true; slidesPanel.parentElement.classList.remove("slides"); slides.imgs = []; }
+function closeSlides() { slides.open = false; slidesPanel.hidden = true; slidesPanel.parentElement.classList.remove("slides"); slides.items = []; slides.tiktok = null; slides.audioFile = null; }
+function renderSoundOptions() {
+  const m = slides.tiktok?.post.music;
+  soundSel.innerHTML = "";
+  if (m?.url || m?.ytdlp) {
+    const o = document.createElement("option"); o.value = "tiktok"; o.textContent = `TikTok sound`; soundSel.appendChild(o);
+  }
+  for (const [v, t] of [["file", "Audio file…"], ["none", "None"]]) { const o = document.createElement("option"); o.value = v; o.textContent = t; soundSel.appendChild(o); }
+  soundSel.value = m?.url || m?.ytdlp ? "tiktok" : "none";
+  renderSoundInfo();
+}
+function renderSoundInfo() {
+  const info = $("#soundInfo"), m = slides.tiktok?.post.music; info.className = ""; let t = "";
+  $("#audioPick").hidden = soundSel.value !== "file";
+  if (soundSel.value === "tiktok" && m) {
+    t = `${m.title}${m.author ? ` by ${m.author}` : ""}`;
+    if (!m.original) { t += ". Licensed track, Instagram may mute it"; info.className = "warn"; }
+  } else if (soundSel.value === "file") t = slides.audioFile ? slides.audioFile.name : "";
+  else if (m && !m.url && !m.ytdlp) t = `No audio from TikTok for "${m.title}"`;
+  info.textContent = t; info.title = t;
+}
+soundSel.addEventListener("change", renderSoundInfo);
+$("#audioPick").addEventListener("click", () => audioIn.click());
+audioIn.addEventListener("change", () => { slides.audioFile = audioIn.files[0] || null; renderSoundInfo(); });
 function renderSlides() {
   slideGrid.innerHTML = "";
-  slides.imgs.forEach((f, i) => {
+  slides.items.forEach((it, i) => {
     const d = document.createElement("div"); d.className = "sl"; d.draggable = true; d.dataset.i = i;
-    const im = document.createElement("img"); im.src = URL.createObjectURL(f); im.alt = f.name;
+    const im = document.createElement("img"); im.src = it.file ? URL.createObjectURL(it.file) : it.url; im.alt = it.file?.name || `Slide ${i + 1}`; im.referrerPolicy = "no-referrer";
     const n = document.createElement("i"); n.textContent = i + 1;
     d.append(im, n);
     d.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", String(i)); e.dataTransfer.effectAllowed = "move"; });
@@ -313,14 +351,14 @@ function renderSlides() {
     d.addEventListener("drop", (e) => {
       e.preventDefault(); e.stopPropagation(); d.classList.remove("over");
       const from = Number(e.dataTransfer.getData("text/plain")); if (Number.isNaN(from) || from === i) return;
-      const [m] = slides.imgs.splice(from, 1); slides.imgs.splice(i, 0, m); renderSlides();
+      const [m] = slides.items.splice(from, 1); slides.items.splice(i, 0, m); renderSlides();
     });
     slideGrid.appendChild(d);
   });
   slideInfo();
 }
 function slideInfo() {
-  const n = slides.imgs.length, s = Number($("#slideSec").value) || 3, fx = $("#slideFx").value;
+  const n = slides.items.length, s = Number($("#slideSec").value) || 3, fx = $("#slideFx").value;
   const t = fx === "cut" ? 0 : Math.min(0.45, s / 2);
   $("#slideInfo").textContent = `${n} slide${n === 1 ? "" : "s"} · ${fmtDur(n * s - (n - 1) * t)}`;
 }
@@ -330,32 +368,35 @@ $("#slideMake").addEventListener("click", async () => {
   const btn = $("#slideMake"); btn.disabled = true; btn.textContent = "Rendering…"; $("#slideErr").textContent = "";
   try {
     const fd = new FormData();
-    slides.imgs.forEach((f, i) => fd.append(`img${i}`, f, f.name));
+    if (slides.tiktok) { fd.append("tiktok", slides.tiktok.url); fd.append("order", JSON.stringify(slides.items.map((it) => it.idx))); }
+    else slides.items.forEach((it, i) => fd.append(`img${i}`, it.file, it.file.name));
     fd.append("seconds", $("#slideSec").value); fd.append("transition", $("#slideFx").value);
+    fd.append("sound", soundSel.value);
+    if (soundSel.value === "file" && slides.audioFile) fd.append("audio", slides.audioFile, slides.audioFile.name);
     const r = await fetch("/api/slides", { method: "POST", body: fd }); const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.statusText);
     const blob = await (await fetch(j.url)).blob();
-    const name = `slides-${new Date().toISOString().slice(0, 10)}.mp4`;
+    const tt = slides.tiktok, soundUsed = soundSel.value;
+    const name = tt ? `tiktok-${tt.post.id}.mp4` : `slides-${new Date().toISOString().slice(0, 10)}.mp4`;
+    if (tt?.post.caption) { const capEl = $("#caption"); if (!capEl.value.trim()) { capEl.value = tt.post.caption; capEl.dispatchEvent(new Event("input")); } }
+    if (soundUsed === "none" && tt?.post.music) state.note = `Silent video. The TikTok used "${tt.post.music.title}"`;
+    else if (soundUsed === "tiktok" && tt?.post.music && !tt.post.music.original) state.note = `Audio baked in as original sound. Licensed music may be muted by Instagram`;
     closeSlides(); setFile(new File([blob], name, { type: "video/mp4" }));
   } catch (e) { $("#slideErr").textContent = e.message; }
   finally { btn.disabled = false; btn.textContent = "Make video"; }
 });
 
-// from a TikTok photo post link
+// from a TikTok photo post link: look it up, then open the slides panel
 $("#ttForm").addEventListener("submit", async (e) => {
   e.preventDefault(); e.stopPropagation();
   const url = $("#ttUrl").value.trim(); if (!url) return;
   if (state.status && state.status.ffmpeg === false) { setTtMsg("Needs ffmpeg: brew install ffmpeg, then restart Crosspost", true); return; }
-  const btn = $("#ttGo"); btn.disabled = true; setTtMsg("Fetching slides and rendering…");
+  const btn = $("#ttGo"); btn.disabled = true; setTtMsg("Looking up the post…");
   try {
-    const r = await fetch("/api/slides/tiktok", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, seconds: 3, transition: "slide" }) });
+    const r = await fetch("/api/tiktok/post", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText);
-    const blob = await (await fetch(j.url)).blob();
-    const capEl = $("#caption");
-    if (j.caption && !capEl.value.trim()) { capEl.value = j.caption; capEl.dispatchEvent(new Event("input")); }
     setTtMsg(""); $("#ttUrl").value = "";
-    state.note = j.music ? `Silent video. The TikTok used "${j.music}"; add music in the Instagram app if you want it` : "";
-    setFile(new File([blob], `tiktok-${j.id || "slides"}.mp4`, { type: "video/mp4" }));
+    openTikTokSlides(j, url);
   } catch (err) { setTtMsg(err.message, true); }
   finally { btn.disabled = false; }
 });

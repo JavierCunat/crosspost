@@ -13,7 +13,7 @@ import { crosspost } from "./lib/crosspost.js";
 import { discoverMetaIds } from "./lib/meta.js";
 import { tiktokCreatorInfo } from "./lib/tiktok.js";
 import { captionConfigured, writeCaption } from "./lib/caption.js";
-import { ffmpegAvailable, makeSlideshow, tiktokPhotoPost, downloadImages } from "./lib/slides.js";
+import { ffmpegAvailable, makeSlideshow, tiktokPhotoPost, downloadImages, downloadFile, ytdlpAudio } from "./lib/slides.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(__dirname, ".env"));
@@ -74,33 +74,36 @@ async function handle(req, res) {
     if (!ffmpegAvailable()) return json(res, 400, { error: "ffmpeg is not installed. On a Mac: brew install ffmpeg, then restart Crosspost." });
     let form;
     try { form = await parseMultipart(req, UPLOAD_DIR); } catch (e) { return json(res, 400, { error: e.message }); }
-    const images = Object.keys(form.files).filter((k) => /^img\d+$/.test(k)).sort((a, b) => Number(a.slice(3)) - Number(b.slice(3))).map((k) => form.files[k].path);
-    const cleanup = () => images.forEach((f) => fs.unlink(f, () => {}));
-    if (!images.length) return json(res, 400, { error: "No images" });
+    let images = Object.keys(form.files).filter((k) => /^img\d+$/.test(k)).sort((a, b) => Number(a.slice(3)) - Number(b.slice(3))).map((k) => form.files[k].path);
+    const temp = [...images]; if (form.files.audio?.path) temp.push(form.files.audio.path);
+    const cleanup = () => temp.forEach((f) => fs.unlink(f, () => {}));
     const id = crypto.randomUUID(), outPath = path.join(UPLOAD_DIR, `slides-${id}.mp4`);
     try {
-      const r = await makeSlideshow({ images, seconds: Number(form.fields.seconds) || 3, transition: form.fields.transition || "slide", outPath });
+      let audioPath = form.files.audio?.size ? form.files.audio.path : null;
+      if (form.fields.tiktok) {
+        const post = await tiktokPhotoPost(form.fields.tiktok);
+        let order = []; try { order = JSON.parse(form.fields.order || "[]"); } catch {}
+        const urls = order.length ? order.map((i) => post.images[i]).filter(Boolean) : post.images;
+        images = await downloadImages(urls, UPLOAD_DIR); temp.push(...images);
+        if (form.fields.sound === "tiktok") {
+          const dest = path.join(UPLOAD_DIR, `tt-${Date.now()}-audio`);
+          if (post.music?.url) audioPath = await downloadFile(post.music.url, `${dest}.mp3`);
+          else if (post.music?.ytdlp) audioPath = await ytdlpAudio(post.music.ytdlp, dest);
+          if (audioPath) temp.push(audioPath);
+        }
+      }
+      if (!images.length) { cleanup(); return json(res, 400, { error: "No images" }); }
+      const r = await makeSlideshow({ images, seconds: Number(form.fields.seconds) || 3, transition: form.fields.transition || "slide", audioPath, outPath });
       slideshows.set(id, r); cleanup();
       setTimeout(() => { slideshows.delete(id); fs.unlink(outPath, () => {}); }, 60 * 60 * 1000); // keep for an hour
       return json(res, 200, { id, url: `/api/slides/${id}.mp4`, durationSec: r.durationSec });
     } catch (e) { cleanup(); return json(res, 500, { error: e.message }); }
   }
-  // from a TikTok photo post link: { url, seconds, transition }
-  if (req.method === "POST" && p === "/api/slides/tiktok") {
-    if (!ffmpegAvailable()) return json(res, 400, { error: "ffmpeg is not installed. On a Mac: brew install ffmpeg, then restart Crosspost." });
+  // look up a TikTok photo post: { url } -> { id, caption, images: [urls], music }
+  if (req.method === "POST" && p === "/api/tiktok/post") {
     let body = ""; for await (const chunk of req) body += chunk;
-    let images = [];
-    try {
-      const { url, seconds, transition } = JSON.parse(body || "{}");
-      const post = await tiktokPhotoPost(url);
-      images = await downloadImages(post.images, UPLOAD_DIR);
-      const id = crypto.randomUUID(), outPath = path.join(UPLOAD_DIR, `slides-${id}.mp4`);
-      const r = await makeSlideshow({ images, seconds: Number(seconds) || 3, transition: transition || "slide", outPath });
-      slideshows.set(id, r);
-      setTimeout(() => { slideshows.delete(id); fs.unlink(outPath, () => {}); }, 60 * 60 * 1000);
-      return json(res, 200, { id, url: `/api/slides/${id}.mp4`, durationSec: r.durationSec, count: images.length, caption: post.caption, title: post.title, music: post.music });
-    } catch (e) { return json(res, 400, { error: e.message }); }
-    finally { images.forEach((f) => fs.unlink(f, () => {})); }
+    try { const { url } = JSON.parse(body || "{}"); return json(res, 200, await tiktokPhotoPost(url)); }
+    catch (e) { return json(res, 400, { error: e.message }); }
   }
   if (req.method === "GET" && p.startsWith("/api/slides/")) {
     const s = slideshows.get(p.slice("/api/slides/".length).replace(/\.mp4$/, ""));
