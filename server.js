@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import os from "node:os";
 
 import { loadEnv, json, serveStatic, parseMultipart } from "./lib/http.js";
+import { log, logError, DEBUG } from "./lib/util.js";
 import { AUTH, status } from "./lib/platforms.js";
 import { crosspost } from "./lib/crosspost.js";
 import { discoverMetaIds } from "./lib/meta.js";
@@ -54,8 +55,10 @@ async function handle(req, res) {
     try {
       if (url.searchParams.get("error")) throw new Error(url.searchParams.get("error_description") || url.searchParams.get("error"));
       await provider.exchangeCode(url.searchParams.get("code"), BASE_URL);
+      log(m[1], "Connected");
       return redirect(res, `/?connected=${m[1]}`);
     } catch (e) {
+      logError(m[1], `Sign-in failed: ${e.message}`);
       res.writeHead(400); return res.end(`${provider.label} sign-in failed: ${e.message}`);
     }
   }
@@ -93,7 +96,9 @@ async function handle(req, res) {
         }
       }
       if (!images.length) { cleanup(); return json(res, 400, { error: "No images" }); }
+      log("slides", `Rendering ${images.length} slides, ${form.fields.seconds || 3}s each, ${form.fields.transition || "slide"}${audioPath ? ", with audio" : ""}`);
       const r = await makeSlideshow({ images, seconds: Number(form.fields.seconds) || 3, transition: form.fields.transition || "slide", audioPath, outPath });
+      log("slides", `Done: ${r.durationSec.toFixed(1)}s video`);
       slideshows.set(id, r); cleanup();
       setTimeout(() => { slideshows.delete(id); fs.unlink(outPath, () => {}); }, 60 * 60 * 1000); // keep for an hour
       return json(res, 200, { id, url: `/api/slides/${id}.mp4`, durationSec: r.durationSec });
@@ -102,8 +107,8 @@ async function handle(req, res) {
   // look up a TikTok photo post: { url } -> { id, caption, images: [urls], music }
   if (req.method === "POST" && p === "/api/tiktok/post") {
     let body = ""; for await (const chunk of req) body += chunk;
-    try { const { url } = JSON.parse(body || "{}"); return json(res, 200, await tiktokPhotoPost(url)); }
-    catch (e) { return json(res, 400, { error: e.message }); }
+    try { const { url } = JSON.parse(body || "{}"); log("tiktok", `Looking up ${url}`); const post = await tiktokPhotoPost(url); log("tiktok", `${post.images.length} slides, sound: ${post.music ? `${post.music.title}${post.music.url ? "" : " (no audio)"}` : "none"}`); return json(res, 200, post); }
+    catch (e) { logError("tiktok", `Lookup failed: ${e.message}`); return json(res, 400, { error: e.message }); }
   }
   if (req.method === "GET" && p.startsWith("/api/slides/")) {
     const s = slideshows.get(p.slice("/api/slides/".length).replace(/\.mp4$/, ""));
@@ -132,7 +137,7 @@ async function handle(req, res) {
 
     crosspost({
       filePath: file.path, caption: job.caption, platforms, options, baseUrl: BASE_URL,
-      onUpdate: (k, r) => { job.results[k] = r; if (r.state === "error") console.error(`[${k}]`, r.error); },
+      onUpdate: (k, r) => { job.results[k] = r; },
     })
       .catch((e) => { job.error = e.message; })
       .finally(() => { job.finishedAt = Date.now(); fs.unlink(file.path, () => {}); if (coverFile?.path) fs.unlink(coverFile.path, () => {}); });
@@ -152,5 +157,5 @@ http.createServer((req, res) => {
   handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) json(res, 500, { error: e.message }); });
 }).listen(PORT, HOST, () => {
   const lan = HOST === "0.0.0.0" ? Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === "IPv4" && !i.internal)?.address : null;
-  console.log(`\n  Crosspost running at ${BASE_URL}${lan ? `\n  On your phone (same Wi-Fi): http://${lan}:${PORT}` : ""}\n`);
+  console.log(`\n  Crosspost running at ${BASE_URL}${lan ? `\n  On your phone (same Wi-Fi): http://${lan}:${PORT}` : ""}${DEBUG ? "\n  DEBUG on: every API response is printed" : "\n  Each post's steps are printed here. DEBUG=1 for full API responses."}\n`);
 });

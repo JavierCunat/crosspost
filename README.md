@@ -55,7 +55,7 @@ TikTok and YouTube land as draft/private because both platforms force that until
 
 **Web app.** Drop a video on the left, write the caption under it (the first line becomes the YouTube title; the caption also previews on the video). On the right, each platform has a wire running from the video to it: click a wire to skip that platform, click the dot where the wires meet to clear or select all, click a row to open its options, drag rows to reorder. Click the video itself to pick a **cover frame** from a filmstrip or scrubber. Press **Post**. Wires turn green as each platform finishes, with a link to the result. Pick a background from the button top-left if the water isn't your thing.
 
-**Slides to video.** Drop several images (PNG/JPEG/WebP) instead of a video and Crosspost turns them into a 1080×1920 MP4: drag to reorder, pick seconds per slide and a slide/fade/cut transition, press **Make video**, and the result loads as your video. Or paste the link of one of your TikTok photo posts into the box and Crosspost pulls the slides and the caption itself and renders the video (this uses the endpoint TikTok's embed player uses, not an official API, so it can break if TikTok changes it). **Sound:** pick the TikTok's own sound, an audio file of yours, or none; the audio is baked into the video, looped or cut to length with a fade. Instagram's API has no music library, so a baked-in track shows as your original audio, and a licensed song may get muted by Instagram's rights check (the panel warns when the sound isn't marked original). Handy for reposting TikTok photo slides as trial Reels. Works from your phone too: start with `HOST=0.0.0.0 npm start` and the server prints a same-Wi-Fi address like `http://192.168.1.20:3000`, so you can open Crosspost on your phone, pick the slides from your camera roll and post without moving files to the computer. (By default the app only listens on your own computer; anyone who can reach it can post to your accounts, so only open it up on a network you trust.) 
+**Slides to video.** Drop several images (PNG/JPEG/WebP) instead of a video and Crosspost turns them into a 1080×1920 MP4: drag to reorder, pick seconds per slide and a slide/fade/cut transition, press **Make video**, and the result loads as your video. Or paste the link of one of your TikTok photo posts into the box and Crosspost pulls the slides and the caption itself and renders the video (this uses the endpoint TikTok's embed player uses, not an official API, so it can break if TikTok changes it). **Sound:** pick the TikTok's own sound, an audio file of yours, or none; the audio is baked into the video, looped or cut to length with a fade. Instagram's API has no music library, so the track is baked into the video. For a licensed song Instagram usually recognizes the audio and links the reel to the song's page as if you'd picked it in the app; occasionally it mutes it instead (business accounts and unlicensed tracks mostly), and the panel warns when the sound isn't an original. Handy for reposting TikTok photo slides as trial Reels. Works from your phone too: start with `HOST=0.0.0.0 npm start` and the server prints a same-Wi-Fi address like `http://192.168.1.20:3000`, so you can open Crosspost on your phone, pick the slides from your camera roll and post without moving files to the computer. (By default the app only listens on your own computer; anyone who can reach it can post to your accounts, so only open it up on a network you trust.) 
 
 **Terminal.** Same engine, scriptable:
 
@@ -94,6 +94,20 @@ There is no upload-quality setting on any platform; they re-encode what you send
 The browser (or the CLI) hands one video and one caption to `lib/crosspost.js`, which runs every selected platform **in parallel**: they share nothing except the read-only file, so total time is the slowest platform rather than the sum, and one failure never affects the others. Inside each platform the API steps run in order. The four platforms are three upload protocols: Meta is *create-then-fill*, TikTok is *init-then-chunk*, YouTube is a *resumable session*. Editable diagram: [`docs/architecture.drawio`](docs/architecture.drawio).
 
 Credentials live in `.env`; OAuth tokens land in `tokens.json` after you click Connect. Both are gitignored. Uploaded files are deleted from `uploads/` once a job finishes.
+
+### When something fails
+
+The Terminal window running the server prints every step of every post, one line per step with a timestamp and the platform name:
+
+```
+22:41:07 [post] instagram, youtube ← clip.mp4
+22:41:07 [instagram] Creating media container
+22:41:09 [youtube] Uploading to YouTube
+22:41:31 [instagram] Done → https://www.instagram.com/reel/…
+22:41:40 [youtube] Failed: YouTube upload: HTTP 403 — The request cannot be completed because you have exceeded your quota.
+```
+
+A failed API call also prints the platform's full response, which usually names the actual problem (an expired token, a missing permission, a video Instagram rejected). For more, start with `DEBUG=1 npm start` and every API response is printed, successful ones too. The same lines appear when you use the CLI.
 
 ### Adding a platform
 

@@ -330,7 +330,7 @@ function renderSoundInfo() {
   $("#audioPick").hidden = soundSel.value !== "file";
   if (soundSel.value === "tiktok" && m) {
     t = `${m.title}${m.author ? ` by ${m.author}` : ""}`;
-    if (!m.original) { t += ". Licensed track, Instagram may mute it"; info.className = "warn"; }
+    if (!m.original) { t += ". Licensed track: Instagram usually matches it to its catalog, sometimes mutes it"; info.className = "warn"; }
   } else if (soundSel.value === "file") t = slides.audioFile ? slides.audioFile.name : "";
   else if (m && !m.url && !m.ytdlp) t = `No audio from TikTok for "${m.title}"`;
   info.textContent = t; info.title = t;
@@ -380,7 +380,7 @@ $("#slideMake").addEventListener("click", async () => {
     const name = tt ? `tiktok-${tt.post.id}.mp4` : `slides-${new Date().toISOString().slice(0, 10)}.mp4`;
     if (tt?.post.caption) { const capEl = $("#caption"); if (!capEl.value.trim()) { capEl.value = tt.post.caption; capEl.dispatchEvent(new Event("input")); } }
     if (soundUsed === "none" && tt?.post.music) state.note = `Silent video. The TikTok used "${tt.post.music.title}"`;
-    else if (soundUsed === "tiktok" && tt?.post.music && !tt.post.music.original) state.note = `Audio baked in as original sound. Licensed music may be muted by Instagram`;
+    else if (soundUsed === "tiktok" && tt?.post.music && !tt.post.music.original) state.note = `Licensed audio baked in. Instagram usually links it to the song page; if it mutes it, repost from the app`;
     closeSlides(); setFile(new File([blob], name, { type: "video/mp4" }));
   } catch (e) { $("#slideErr").textContent = e.message; }
   finally { btn.disabled = false; btn.textContent = "Make video"; }
