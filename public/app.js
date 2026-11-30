@@ -463,9 +463,9 @@ async function captureCover() {
 
 // ---------- caption ----------
 const caption = $("#caption");
-caption.value = localStorage.getItem("cp.caption") || "";
+localStorage.removeItem("cp.caption"); // captions are per post; start empty
 function renderCounts() {
-  const n = caption.value.length; localStorage.setItem("cp.caption", caption.value);
+  const n = caption.value.length;
   const over = PLATFORMS.filter((p) => n > p.limit && state.selected.has(p.key)).map((p) => p.name.split(" ")[0]);
   const title = state.selected.has("youtube") ? (caption.value.split("\n").find((l) => l.trim()) || "").length : 0;
   let msg = `${n.toLocaleString()}`;
